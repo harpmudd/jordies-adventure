@@ -1,5 +1,5 @@
 /* Every name and line of the story lives here.
-   To rename the game, change DEFAULT. To try another story without changing anything, add ?story=jordy to the address. */
+   To rename the game, change DEFAULT. To try another story without changing anything, add ?story=jordie to the address. */
 (function (root) {
   'use strict';
   const DEFAULT = 'thistlefoot';
@@ -23,12 +23,12 @@
   };
   const STORIES = {
     thistlefoot: {},
-    jordy: {
-      title: 'Jordy\u2019s',
+    jordie: {
+      title: 'Jordie\u2019s',
       sub: 'Adventure',
-      page: 'Jordy\u2019s Adventure',
-      intro: 'The Magpie Baron has carried Clover off to his keep. Jordy sets out across wood, down and cavern to bring Clover home.',
-      opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Magpie Baron snatches Clover!', 'Off you go, Jordy. Bring Clover home!']
+      page: 'Jordie\u2019s Adventure',
+      intro: 'The Magpie Baron has carried Clover off to his keep. Jordie sets out across wood, down and cavern to bring Clover home.',
+      opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Magpie Baron snatches Clover!', 'Off you go, Jordie. Bring Clover home!']
     }
   };
 
