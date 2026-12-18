@@ -18,8 +18,9 @@
   };
   const FALL = 2.5 * S;                      // per frame, once past the end of an arc or off an edge
   // frames after landing: [leap from, leap to, short forward jump up to]
-  const AFTER = { hop: [0, 12, 59], small: [2, 11, 75], leap: [0, 11, 62] };
-  const EARLY = 19;                          // a second press this late in a hop is remembered
+  const AFTER = { hop: [0, 12, 59], small: [0, 11, 75], leap: [0, 11, 62] };
+  // a second press is remembered once a jump has this many frames or fewer left
+  const EARLY = { hop: 31, small: 18, leap: 18 };
   const RAN = 11;                            // frames after letting go that still count as running
   const ENERGY = 15, DRAIN_FRAMES = 150;     // one unit every two and a half seconds
 
@@ -233,8 +234,9 @@
         h.walkT += DT;
       }
       h.vx = dx * 60;
-    } else if (input.jumpPressed && h.jump === 'hop') {
-      if ((ARC.hop.rise.length - 1) * ARC.hop.hold - h.k <= EARLY) h.queued = true;
+    } else if (input.jumpPressed && h.jump) {
+      const a = ARC[h.jump];
+      if ((a.rise.length - 1) * a.hold - h.k <= EARLY[h.jump]) h.queued = true;
     }
 
     // where the arc wants to be this frame
