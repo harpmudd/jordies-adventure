@@ -20,3 +20,4 @@
   };
   root.Story = STORY;
 })(this);
+

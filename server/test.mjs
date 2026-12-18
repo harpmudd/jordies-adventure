@@ -35,3 +35,4 @@ clash = true;
 assert.equal((await call('POST', { name: 'top', score: 9999, skill: 4 })).status, 200);
 assert.equal(stored[0].name, 'top');
 console.log('relay tests passed');
+

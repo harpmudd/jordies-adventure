@@ -1021,3 +1021,4 @@
   // used by the automated browser check
   window.__game = () => ({ g, mode, prefs, saves, turn, opening });
 })();
+

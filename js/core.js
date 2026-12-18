@@ -386,3 +386,4 @@
   const api = { W, H, GY, DT, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, step, enter, creatures, treatsOf, nextJourney, journeyScreens, solidsOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);
+

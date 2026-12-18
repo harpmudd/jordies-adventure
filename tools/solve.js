@@ -106,3 +106,4 @@ for (const journey of JOURNEYS) {
 }
 console.log(failed ? `${failed} screen(s) could not be solved` : 'all screens solvable');
 process.exit(failed ? 1 : 0);
+
