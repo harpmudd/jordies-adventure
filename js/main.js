@@ -155,11 +155,16 @@
     painted = '';
     deadAt = null;
     iris = 0;
-    announce(landName(g.route[g.idx].land), Story.setOut);
+    turn = 1;
+    flyby = 9;
+    banner = null;
+    if (at) announce(landName(g.route[g.idx].land), Story.setOut);
+    else { mode = 'intro'; opening = 0; document.body.classList.add('story'); }
     show(null);
   }
   function toTitle() {
     send();
+    document.body.classList.remove('story');
     shared();
     mode = 'title';
     g = null;
@@ -225,6 +230,7 @@
 
   function togglePause() {
     if (document.body.classList.contains('leaving')) return;
+    endOpening();
     if (mode === 'play') { mode = 'paused'; show('paused'); S.suspend(); }
     else if (mode === 'paused') { mode = 'play'; show(null); S.resume(); }
   }
@@ -332,7 +338,11 @@
       if (mode === 'play' || mode === 'paused') { unstash(); keepAwake(); }
     }
   });
-  window.addEventListener('pointerdown', () => S.init(), { capture: true });
+  window.addEventListener('pointerdown', (e) => {
+    S.init();
+    if (mode === 'intro' && opening > 0.4 && !e.target.closest('#tools')) endOpening();
+  }, { capture: true });
+  window.addEventListener('keydown', (e) => { if (mode === 'intro' && !e.repeat && opening > 0.4) endOpening(); });
 
   /* ---------- effects ---------- */
   /* footsteps, and a call from each creature as it arrives */
@@ -347,6 +357,52 @@
       heard[i] = near;
     });
     if (g.route[g.idx].screen.goal && (cackle -= dt) <= 0) { cackle = 5 + Math.random() * 3; S.sfx('magpie'); }
+  }
+
+  /* ---------- story moments and page turns: drawing only, the rules never see them ---------- */
+  let opening = 0, turn = 1, turnDir = 1, flyby = 9, still = 0;
+  const oldPage = document.createElement('canvas'), newPage = document.createElement('canvas');
+  const OPENING = 6.6;
+  function pageTurn(dir) {
+    oldPage.width = newPage.width = canvas.width;
+    oldPage.height = newPage.height = canvas.height;
+    oldPage.getContext('2d').drawImage(canvas, 0, 0);
+    turn = 0;
+    turnDir = dir;
+  }
+  function drawTurn(dt) {
+    if (turn >= 1) return;
+    turn = Math.min(1, turn + dt / 0.4);
+    const k = turn * turn * (3 - 2 * turn), w = canvas.width;
+    newPage.getContext('2d').drawImage(canvas, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(oldPage, -turnDir * k * w, 0);
+    ctx.drawImage(newPage, turnDir * (1 - k) * w, 0);
+    ctx.fillStyle = 'rgba(40,20,30,.35)';
+    ctx.fillRect(turnDir > 0 ? (1 - k) * w - 6 : k * w, 0, 6, canvas.height);
+  }
+  function endOpening() {
+    if (mode !== 'intro') return;
+    mode = 'play';
+    jumpQueued = false;
+    document.body.classList.remove('story');
+    announce(landName(g.route[0].land), Story.setOut);
+  }
+  /* Clover is waving in the snow; the Baron swoops in and carries Clover off */
+  function drawOpening(t) {
+    const home = 196, grab = 2.6;
+    const bx = t < grab ? 380 - (380 - home) * Math.pow(t / grab, 2) : home + Math.pow(t - grab, 2) * 34;
+    const by = t < grab ? 40 + (GY - 66) * Math.pow(t / grab, 2) - 24 * (t / grab) : GY - 50 - (t - grab) * 36;
+    const cx = t < grab ? home : bx, cy = t < grab ? GY : by + 34;
+    A.inked(ctx, scale, cx - 24, cy - 50, 48, 54, (k) => A.folk(k, cx, cy, {
+      face: -1, t: time, pose: t < grab ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.6 || t > grab,
+      tunic: '#d96aa8', tunicDark: '#a94b81', cap: '#c99a3e', scarf: '#ffe27a', flower: true
+    }));
+    A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (k) => A.magpie(k, bx, by, time, 1.05, { flap: true }));
+    const line = Story.opening[Math.min(2, Math.floor(t / 2.2))];
+    A.box(ctx, 12, 14, W - 24, 22, 6, 'rgba(42,21,38,.85)');
+    text(line, W / 2, 29, 9, '#fff0c2', 'center');
+    text('tap to skip', W - 14, H - 6, 6.5, '#ffffff', 'right');
   }
 
   function announce(title, sub) { banner = { title, sub, t: 0 }; }
@@ -372,9 +428,13 @@
       } else if (e.e === 'newland') {
         S.sfx('newland');
         iris = 0;
-        announce(landName(g.route[g.idx + 1].land), 'Energy restored  ·  speed bonus ' + e.bonus);
+        const land = g.route[g.idx + 1].land;
+        announce(landName(land), Story.taunts[land.id] || 'Energy restored');
+        floats.push({ x: W / 2, y: 92, text: 'Energy restored  +' + e.bonus, t: -1.2, color: '#c8ffae' });
+        flyby = 0;
       } else if (e.e === 'screen') {
-        painted = ''; parts = []; floats = []; heard = []; cackle = 1.2;
+        pageTurn(g.hero.face);
+        painted = ''; parts = []; floats = floats.filter((f) => f.t < 0); heard = []; cackle = 1.2;
         if (g.route[g.idx].first && g.idx === g.farthest) keepPlace(g.journey, g.idx, g.score);
       }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
@@ -495,12 +555,14 @@
     A.oval(ctx, h.x, shadowY(h), Math.max(3, 10 - (shadowY(h) - h.y) * 0.1), 2.5, 'rgba(0,0,0,.28)');
     let pose = !h.ground ? 'air' : h.duck ? 'duck' : Math.abs(h.vx) > 1 ? 'run' : 'idle';
     let y = h.y;
+    still = pose === 'idle' && g.state === 'play' ? still + 1 / 60 : 0;
+    const wave = still % 7 > 5.5;
     if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Clover; drawing only
       const k = Math.abs(Math.sin((g.stateT - 1.6) * 6));
       y -= k * 5;
       if (k > 0.2) pose = 'air';
     }
-    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, hat: A.xmas }, OUTFITS[prefs.outfit])));
+    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, wave, hat: A.xmas }, OUTFITS[prefs.outfit])));
   }
   function heart(x, y, r) {
     ctx.beginPath();
@@ -613,6 +675,51 @@
     text('Stop here, tap twice!', x, 114, 8, '#fff0c2', 'center');
   }
 
+  function extras(land, screen, dt) {
+    // evening draws in the further Thistlefoot travels
+    const dusk = g.idx / Math.max(1, g.route.length - 1);
+    if (land.id !== 'castle' && land.id !== 'cavern' && dusk > 0.05) {
+      ctx.fillStyle = 'rgba(70,30,110,' + (dusk * 0.2).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, GY - 70);
+    }
+    // a mole pops out of the soil to wave as you pass: well below the path, so never mistaken for danger
+    if (g.idx % 2 === 0 && land.id !== 'castle') {
+      const x = 210, near = Math.abs(g.hero.x - x) < 60 ? 1 : 0;
+      mole += (near - mole) * Math.min(1, dt * 6);
+      if (mole > 0.05) {
+        const y = H + 6 - mole * 18;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x - 16, 0, 32, H - 9); ctx.clip();
+        A.oval(ctx, x, y + 4, 8, 10, '#2a1526');
+        A.oval(ctx, x, y + 4, 7, 9, '#7a5a55');
+        A.circle(ctx, x - 2.5, y, 1, '#1a0e16'); A.circle(ctx, x + 2.5, y, 1, '#1a0e16');
+        A.oval(ctx, x, y + 3, 2.6, 2, '#ff9aa6');
+        A.line(ctx, [x + 6, y + 6, x + 11, y + 1 + Math.sin(time * 9) * 3], '#7a5a55', 2.6);
+        if (A.xmas) { A.poly(ctx, [x - 6, y - 4, x + 1, y - 13, x + 6, y - 4], '#d0353f'); A.circle(ctx, x + 1, y - 13, 1.8, '#ffffff'); A.line(ctx, [x - 6, y - 4, x + 6, y - 4], '#ffffff', 2); }
+        ctx.restore();
+      }
+    }
+    // the Baron flaps past to jeer at each new land
+    if (flyby < 2.6) {
+      if (mode === 'play') flyby += dt;
+      const x = W + 30 - flyby * 150, y = 70 + Math.sin(flyby * 7) * 6;
+      A.inked(ctx, scale, x - 30, y - 42, 66, 56, (k) => A.magpie(k, x, y, time, 0.7, { flap: true }));
+    }
+    // the whole neighbourhood turns up to celebrate
+    if (g.state === 'rescue' && g.stateT > 1.2) {
+      const t = g.stateT - 1.2;
+      [['#c8485a', 30], ['#4f8fd0', 62], ['#e6a92f', 96], ['#7a58c0', 128]].forEach(([tunic, x0], i) => {
+        const x = Math.min(x0, -20 + t * 90 - i * 6), hop = x >= x0 ? Math.abs(Math.sin(t * 6 + i * 1.3)) * 7 : 0;
+        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= x0, hat: A.xmas, tunic, tunicDark: '#4a2b4a' }));
+      });
+      for (let i = 0; i < 34; i++) {
+        const x = (i * 47 + Math.sin(t * 2 + i) * 8) % W, y = (t * (30 + (i % 5) * 9) + i * 23) % (GY + 10);
+        A.box(ctx, x, y, 2.6, 2.6, 0.6, ['#ff6f8e', '#ffd25e', '#8fe05f', '#7ac8ff'][i % 4]);
+      }
+    }
+  }
+  let mole = 0;
+
   function ribbon(title, sub, a, t) {
     ctx.globalAlpha = a;
     ctx.font = `800 15px ${FONT}`;
@@ -669,7 +776,7 @@
       const hop = free && !walking && ft > 1.6 ? Math.abs(Math.sin((ft - 1.6) * 6 + 0.8)) * 5 : 0;
       const cpose = walking ? 'run' : hop > 1 ? 'air' : free ? 'idle' : time % 2 < 1 ? 'idle' : 'air';
       A.inked(ctx, s, cx - 22, q.y - hop - 50, 44, 54, (k) => A.folk(k, cx, q.y - hop, {
-        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, hat: A.xmas,
+        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, hat: A.xmas, wave: !free && time % 4 < 1.6,
         tunic: '#d96aa8', tunicDark: '#a94b81', cap: '#c99a3e', scarf: '#ffe27a', flower: true
       }));
       // golden cage: it lifts away and fades when Clover is free
@@ -703,7 +810,8 @@
           A.inked(ctx, s, c.x - 11, c.y - 8, 22, 18, (k) => A.spider(k, c.x, c.y, time));
         }
       }
-      drawHero();
+      if (mode === 'intro') drawOpening(opening);
+      else drawHero();
     } else {                          // title backdrop: Thistlefoot sets out, the Baron hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
       A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])));
@@ -719,16 +827,20 @@
     ctx.globalAlpha = 1;
     for (const f of floats) {
       f.t += dt;
-      ctx.globalAlpha = Math.max(0, 1 - f.t);
-      text(f.text, f.x, f.y - f.t * 18, 8, f.color, 'center');
+      ctx.globalAlpha = Math.max(0, Math.min(1, 1 - f.t));
+      text(f.text, f.x, f.y - Math.max(0, f.t) * 18, 8, f.color, 'center');
     }
     floats = floats.filter((f) => f.t < 1);
     ctx.globalAlpha = 1;
     A.foreground(ctx, land.id, time);
 
     if (g) {
+      if (mode === 'intro') { drawIris(dt); return; }
+      extras(land, screen, dt);
       hint(screen);
       drawIris(dt);
+      drawTurn(mode === 'paused' ? 0 : dt);
+      ctx.setTransform(s, 0, 0, s, 0, 0);
       hud();
       trail();
       if (banner && mode !== 'over' && mode !== 'won') {
@@ -813,12 +925,19 @@
       squash = Math.max(0, squash - dt * 7);
       shake = Math.max(0, shake - dt * 3);
     }
-    if (mode === 'play') {
-      acc += dt;
+    if (mode === 'intro') {
+      acc = 0;
+      opening += dt;
+      readInput();
+      S.play('title');
+      if (opening >= OPENING) endOpening();
+    } else if (mode === 'play') {
+      if (turn >= 1) acc += dt;                 // the page finishes turning before anything moves
       while (acc >= C.DT) {
         acc -= C.DT;
         C.step(g, readInput());
         handle(g.events);
+        if (turn < 1) { acc = 0; break; }
         if (mode !== 'play') break;
         if (g.state === 'rescue' && g.stateT > 4) {
           mode = 'won';
@@ -870,5 +989,5 @@
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   // used by the automated browser check
-  window.__game = () => ({ g, mode, prefs, saves });
+  window.__game = () => ({ g, mode, prefs, saves, turn, opening });
 })();

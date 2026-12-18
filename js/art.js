@@ -841,7 +841,7 @@
       circle(c, hx, hy, 1.35, '#f0c097');
     };
     const dark = o.tunicDark || '#3b7f39';
-    arm(run ? Math.sin(ph) * 0.95 : air ? (rising ? -2.3 : -1.5) : duck ? 0.7 : 0.2 + breathe * 3, dark);
+    arm(o.wave ? -2.5 + Math.sin(t * 9) * 0.45 : run ? Math.sin(ph) * 0.95 : air ? (rising ? -2.3 : -1.5) : duck ? 0.7 : 0.2 + breathe * 3, dark);
 
     // scarf: a little chain that trails and ripples with the motion
     const scarf = o.scarf || '#e2483d';

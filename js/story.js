@@ -15,7 +15,11 @@
     again: 'The Baron has stolen Clover again. The way is longer now.',
     free: 'Clover is free!',
     home: 'Clover is home!',
-    after: 'But magpies do not give up easily. The next journey is longer and quicker.'
+    after: 'But magpies do not give up easily. The next journey is longer and quicker.',
+    // the opening scene, one line at a time
+    opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Magpie Baron snatches Clover!', 'Off you go. Bring Clover home!'],
+    // what the Baron calls out as each land begins
+    taunts: { woods: '"You\u2019ll get lost in MY woods!"', fields: '"Mind the wind, little one!"', cavern: '"Far too dark down there for you!"', castle: '"Wipe your boots! I just polished!"' }
   };
   const STORIES = {
     thistlefoot: {},
@@ -23,7 +27,8 @@
       title: 'Jordy\u2019s',
       sub: 'Adventure',
       page: 'Jordy\u2019s Adventure',
-      intro: 'The Magpie Baron has carried Clover off to his keep. Jordy sets out across wood, down and cavern to bring Clover home.'
+      intro: 'The Magpie Baron has carried Clover off to his keep. Jordy sets out across wood, down and cavern to bring Clover home.',
+      opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Magpie Baron snatches Clover!', 'Off you go, Jordy. Bring Clover home!']
     }
   };
 
