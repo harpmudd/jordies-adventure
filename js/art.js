@@ -211,7 +211,6 @@
       for (let i = 0; i < s.w * 0.12; i++) oval(c, s.x + 3 + r() * (s.w - 6), s.y + 7 + r() * (H - s.y - 9), 1.5 + r() * 2.5, 1 + r() * 1.5, 'rgba(255,255,255,.07)');
       box(c, s.x - 1, s.y - 1, s.w + 2, 5, 2, col[0]);
       if (land !== 'cavern' && land !== 'castle') {
-        for (let x = s.x + 1; x < s.x + s.w - 1; x += 3) line(c, [x, s.y + 1, x + (r() - 0.5) * 3, s.y - 1 - r() * 2.5], col[0], 1);
         if (land !== 'fields') for (let i = 0; i < s.w / 40; i++) circle(c, s.x + 5 + r() * (s.w - 10), s.y, 1.3, ['#ffe27a', '#ffffff', '#ff9bb8'][i % 3]);
       }
       if (land === 'castle') for (let x = s.x + 20; x < s.x + s.w; x += 26) line(c, [x, s.y + 4, x, H], 'rgba(0,0,0,.28)', 1);
@@ -286,12 +285,17 @@
     const r = rng(idx * 977 + 31 + land.id.length * 57);
     c.setTransform(scale, 0, 0, scale, 0, 0);
     BACKDROP[land.id](c, r, !!screen.goal);
+    soften(c, r, land.id);
     screen.pits.forEach((p) => {
       c.fillStyle = lin(c, 0, GY, 0, H, ['rgba(10,6,20,.55)', '#05030a']);
       c.fillRect(p.x, GY, p.w, H - GY);
     });
-    solids.forEach((s) => paintSolid(c, r, land.id, s));
-    screen.haz.forEach((z) => paintHazard(c, r, land.id, z));
+    solids.forEach((s) => {
+      // the outline box stops at the picture edge so long ground pieces stay cheap
+      const x0 = Math.max(-4, s.x), x1 = Math.min(W + 4, s.x + s.w);
+      inked(c, scale, x0 - 3, s.y - 6, x1 - x0 + 6, (s.thin ? 22 : H + 4 - s.y) + 6, (k) => paintSolid(k, r, land.id, s), { width: 0.6, shade: 0.35 });
+    });
+    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z)));
     if (screen.sign) {
       box(c, 150, GY - 17, 2.5, 17, 1, '#6b4428');
       poly(c, [138, GY - 25, 162, GY - 25, 169, GY - 20, 162, GY - 15, 138, GY - 15], '#c49258');
@@ -300,6 +304,7 @@
       c.textAlign = 'center';
       c.fillText('KEEP', 151, GY - 17.7);
     }
+    finish(c, scale, land.id);
   }
 
   /* ---------- living things ---------- */
@@ -397,7 +402,6 @@
   }
 
   function spider(c, x, y, t) {
-    line(c, [x, 0, x, y - 3], 'rgba(235,235,255,.55)', 0.6);
     for (let i = 0; i < 4; i++) {
       const w = Math.sin(t * 7 + i * 1.7) * 1.2;
       [-1, 1].forEach((s) => line(c, [x + s * 2, y - 1 + i * 1.2, x + s * (6 + i % 2), y - 4 + i * 2.2 + w, x + s * (7.5 - i % 2), y + i * 2.4 + w], '#1b1226', 1));
@@ -429,5 +433,127 @@
     c.restore();
   }
 
-  root.Art = { paintScreen, folk, hawk, bat, spider, magpie, glow, circle, oval, box, poly, line, rng };
+  /* ---------- the storybook finish: inked, shaded foreground over soft painted distance ---------- */
+  const INK = '#24142a';
+  const pool = [];
+  function scratch(i, w, h) {
+    const c = pool[i] || (pool[i] = document.createElement('canvas'));
+    if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+    const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, c.width, c.height);
+    return x;
+  }
+  /* Draws `paint` (in world units, inside the box bx,by,bw,bh) with top light, bottom shade and an ink outline. */
+  function inked(dst, scale, bx, by, bw, bh, paint, o) {
+    o = o || {};
+    const pad = 2, w = Math.ceil((bw + pad * 2) * scale), h = Math.ceil((bh + pad * 2) * scale);
+    const art = scratch(0, w, h);
+    art.setTransform(scale, 0, 0, scale, (pad - bx) * scale, (pad - by) * scale);
+    paint(art);
+    art.setTransform(1, 0, 0, 1, 0, 0);
+    art.globalCompositeOperation = 'source-atop';
+    const g = art.createLinearGradient(0, 0, w * 0.35, h);
+    const k = o.shade === undefined ? 1 : o.shade;
+    g.addColorStop(0, `rgba(255,244,205,${0.34 * k})`);
+    g.addColorStop(0.45, 'rgba(255,244,205,0)');
+    g.addColorStop(1, `rgba(40,10,60,${0.34 * k})`);
+    art.fillStyle = g;
+    art.fillRect(0, 0, w, h);
+    const ink = scratch(1, w, h);
+    ink.drawImage(art.canvas, 0, 0, w, h, 0, 0, w, h);
+    ink.globalCompositeOperation = 'source-in';
+    ink.fillStyle = o.ink || INK;
+    ink.fillRect(0, 0, w, h);
+    const r = (o.width || 0.75), dx = bx - pad, dy = by - pad, dw = w / scale, dh = h / scale;
+    for (let i = 0; i < 8; i++) dst.drawImage(ink.canvas, 0, 0, w, h, dx + Math.cos(i * TAU / 8) * r, dy + Math.sin(i * TAU / 8) * r, dw, dh);
+    dst.drawImage(art.canvas, 0, 0, w, h, dx, dy, dw, dh);
+  }
+
+  const MOOD = {
+    village: { haze: '255,205,170', vignette: '70,30,60', leaf: '#2c3a2a' },
+    woods:   { haze: '150,215,175', vignette: '5,30,30', leaf: '#0b231d' },
+    fields:  { haze: '215,235,255', vignette: '40,40,90', leaf: '#5d5418' },
+    cavern:  { haze: '110,110,220', vignette: '4,2,20', leaf: '#0d0a22' },
+    castle:  { haze: '120,110,190', vignette: '10,4,24', leaf: '#181026' }
+  };
+
+  let grain = null;
+  function paperGrain() {
+    if (grain) return grain;
+    grain = document.createElement('canvas');
+    grain.width = grain.height = 160;
+    const x = grain.getContext('2d'), img = x.createImageData(160, 160), r = rng(99);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = r() < 0.5 ? 0 : 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = r() * 16;
+    }
+    x.putImageData(img, 0, 0);
+    return grain;
+  }
+
+  /* loose brush dabs and haze push the distance back */
+  function soften(c, r, land) {
+    const m = MOOD[land];
+    for (let i = 0; i < 240; i++) {
+      oval(c, r() * W, r() * GY, 5 + r() * 16, 1.2 + r() * 3, r() < 0.5 ? 'rgba(255,250,230,.028)' : 'rgba(30,10,50,.028)', -0.35 + r() * 0.2);
+    }
+    c.fillStyle = lin(c, 0, 80, 0, GY, ['rgba(' + m.haze + ',0)', 'rgba(' + m.haze + ',.30)']);
+    c.fillRect(0, 80, W, GY - 80);
+  }
+
+  function finish(c, scale, land) {
+    const m = MOOD[land];
+    const v = c.createRadialGradient(W / 2, H * 0.42, H * 0.45, W / 2, H * 0.5, W * 0.68);
+    v.addColorStop(0, 'rgba(' + m.vignette + ',0)');
+    v.addColorStop(1, 'rgba(' + m.vignette + ',.34)');
+    c.fillStyle = v;
+    c.fillRect(0, 0, W, H);
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = c.createPattern(paperGrain(), 'repeat');
+    c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+    c.restore();
+  }
+
+  /* grass lip along solid ground, bending away from the hero */
+  function tufts(c, land, solids, t, hx, hy) {
+    if (land === 'cavern' || land === 'castle') return;
+    const col = land === 'fields' ? ['#e8cf58', '#b79a2c'] : ['#86b84c', '#4f7f34'];
+    for (const s of solids) {
+      if (s.thin) continue;
+      for (let x = Math.ceil(Math.max(0, s.x + 2) / 9) * 9; x < Math.min(W, s.x + s.w - 2); x += 9) {
+        const k = (x * 37) % 11;
+        const near = Math.abs(hy - s.y) < 4 ? Math.max(0, 1 - Math.abs(x - hx) / 14) : 0;
+        const lean = Math.sin(t * 1.7 + x * 0.09) * 1.1 + (x < hx ? -1 : 1) * near * 3;
+        for (let i = -1; i <= 1; i++) line(c, [x + i * 1.6, s.y + 1.5, x + i * 2.4 + lean, s.y - 1.6 - (k % 3) * 0.7 + Math.abs(i)], col[(k + i + 3) % 2], 0.9);
+      }
+    }
+  }
+
+  /* dark leaves or stones framing the bottom corners, always below the ground line */
+  function foreground(c, land, t) {
+    const col = MOOD[land].leaf, rock = land === 'cavern' || land === 'castle';
+    [[2, 1], [W - 2, -1]].forEach(([x, dir], n) => {
+      if (rock) {
+        poly(c, [x - dir * 4, H + 4, x, H - 17, x + dir * 13, H - 11, x + dir * 21, H - 15, x + dir * 34, H + 4], col);
+        return;
+      }
+      for (let i = 0; i < 6; i++) {
+        const sway = Math.sin(t * 1.3 + i + n * 2) * 0.05;
+        const ang = -1.45 + i * 0.27 + sway, len = 20 + (i % 3) * 5;
+        const ex = x + dir * Math.cos(ang) * len, ey = H + 3 + Math.sin(ang) * len;
+        c.beginPath();
+        c.moveTo(x - dir * 2, H + 4);
+        c.quadraticCurveTo((x + ex) / 2 - dir * 5, (H + ey) / 2 - 4, ex, ey);
+        c.quadraticCurveTo((x + ex) / 2 + dir * 5, (H + ey) / 2 + 3, x + dir * 5, H + 4);
+        c.fillStyle = col;
+        c.fill();
+      }
+    });
+  }
+
+  root.Art = { inked, tufts, foreground, paintScreen, folk, hawk, bat, spider, magpie, glow, circle, oval, box, poly, line, rng };
 })(this);

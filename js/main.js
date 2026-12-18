@@ -139,6 +139,7 @@
     floats = [];
     painted = '';
     deadAt = null;
+    iris = 0;
     announce(g.route[0].land.name, 'Clover is locked in the Magpie Keep. Head east!');
     show(null);
   }
@@ -231,6 +232,7 @@
   $('pause').addEventListener('click', togglePause);
   $('onward').addEventListener('click', () => {
     C.nextJourney(g);
+    iris = 0;
     mode = 'play';
     painted = '';
     announce('Journey ' + g.journey, 'The Baron has stolen Clover again. The way is longer now.');
@@ -283,6 +285,7 @@
         announce(WHY[e.why] || 'Ouch!', g.lives === 1 ? 'Last life' : g.lives > 0 ? g.lives + ' lives left' : '');
       } else if (e.e === 'newland') {
         S.sfx('newland');
+        iris = 0;
         announce(e.name, 'Energy restored  ·  speed bonus ' + e.bonus);
       } else if (e.e === 'screen') { painted = ''; parts = []; floats = []; }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
@@ -391,7 +394,7 @@
       const t = g.stateT;
       if (deadAt.why !== 'fall') {
         const y = deadAt.y - Math.sin(Math.min(1, t) * Math.PI) * 26 + Math.max(0, t - 1) * 30;
-        A.folk(ctx, deadAt.x, y, { face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true });
+        A.inked(ctx, scale, deadAt.x - 30, y - 45, 60, 60, (k) => A.folk(k, deadAt.x, y, { face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true }));
       }
       for (let i = 0; i < 3; i++) {
         const a = time * 6 + i * 2.1;
@@ -401,7 +404,7 @@
     }
     A.oval(ctx, h.x, shadowY(h), Math.max(3, 10 - (shadowY(h) - h.y) * 0.1), 2.5, 'rgba(0,0,0,.28)');
     const pose = !h.ground ? 'air' : h.duck ? 'duck' : Math.abs(h.vx) > 1 ? 'run' : 'idle';
-    A.folk(ctx, h.x, h.y, { face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: h.vy, squash });
+    A.inked(ctx, scale, h.x - 24, h.y - 40, 48, 46, (k) => A.folk(k, h.x, h.y, { face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: h.vy, squash }));
   }
   function shadowY(h) {
     let y = H + 20;
@@ -409,31 +412,82 @@
     return y;
   }
 
+  const FONT = '"Grandstander", "Trebuchet MS", sans-serif';
   function text(str, x, y, size, color, align) {
-    ctx.font = `bold ${size}px "Trebuchet MS", "Avenir Next", sans-serif`;
+    ctx.font = `800 ${size}px ${FONT}`;
     ctx.textAlign = align || 'left';
-    ctx.lineWidth = size * 0.28;
+    ctx.lineWidth = size * 0.3;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(20,10,30,.8)';
+    ctx.strokeStyle = '#2a1526';
     ctx.strokeText(str, x, y);
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
   }
 
+  /* a little wooden sign for the score display */
+  function plank(x, y, w, h) {
+    A.box(ctx, x - 0.8, y - 0.8, w + 1.6, h + 2.6, 5, '#2a1526');
+    A.box(ctx, x, y, w, h, 4.4, '#8a5432');
+    A.box(ctx, x + 1, y + 1, w - 2, h * 0.42, 3, 'rgba(255,214,150,.22)');
+    A.line(ctx, [x + 5, y + h - 3, x + w * 0.45, y + h - 3.6], 'rgba(60,30,15,.45)', 0.8);
+    A.circle(ctx, x + 3.4, y + 3.4, 0.9, '#f1c66a');
+    A.circle(ctx, x + w - 3.4, y + 3.4, 0.9, '#f1c66a');
+  }
+  function leaf(x, y, ang, len, fill) {
+    A.oval(ctx, x, y, len + 0.7, len * 0.55 + 0.7, '#2a1526', ang);
+    A.oval(ctx, x, y, len, len * 0.55, fill, ang);
+  }
+
   function hud() {
-    A.box(ctx, 3, 3, W - 6, 17, 6, 'rgba(18,12,30,.55)');
+    plank(5, 4, 60, 17);
     for (let i = 0; i < Math.min(5, g.lives); i++) {
-      const x = 11 + i * 10;
-      A.oval(ctx, x, 13.5, 3.4, 4, '#e0a75c');
-      A.oval(ctx, x, 10.3, 4.2, 2.6, '#8a5428');
+      const x = 13 + i * 11;
+      A.oval(ctx, x, 14, 4.3, 5, '#2a1526');
+      A.oval(ctx, x, 14, 3.5, 4.2, '#e9ad5e');
+      A.oval(ctx, x, 10.8, 4.6, 2.9, '#2a1526');
+      A.oval(ctx, x, 10.8, 3.9, 2.2, '#96582a');
     }
-    text('ENERGY', 64, 14.5, 7.5, '#ffe9b0');
-    A.box(ctx, 99, 8, 92, 7, 3.5, 'rgba(0,0,0,.5)');
-    const e = g.energy / C.ENERGY;
+    // energy is a vine that loses a leaf for every unit spent
     const low = g.energy <= 3;
-    for (let i = 0; i < g.energy; i++) A.box(ctx, 100 + i * 6, 9, 5, 5, 1.5, low ? (time % 0.4 < 0.2 ? '#ff5a4d' : '#ffc0b0') : e <= 0.5 ? '#ffc53d' : '#6fe36a');
-    text(String(g.score).padStart(6, '0'), W - 30, 14.8, 9, '#ffffff', 'right');
-    // room for the pause button
+    const col = low ? (time % 0.4 < 0.2 ? '#ff5a4d' : '#ffb39c') : g.energy <= C.ENERGY / 2 ? '#f6c844' : '#8fe05f';
+    const x0 = 78, step = 8.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 60; i++) ctx.lineTo(x0 - 5 + i * (C.ENERGY * step) / 60, 12.5 + Math.sin(i * 0.55) * 1.6);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#2a1526'; ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = '#6d8f3a'; ctx.stroke();
+    for (let i = 0; i < C.ENERGY; i++) {
+      const up = i % 2 ? 1 : -1, x = x0 + i * step, y = 12.5 + up * 3.6 + Math.sin(time * 2 + i) * 0.35;
+      if (i < g.energy) leaf(x, y, up * 0.75, 4, col);
+      else A.circle(ctx, x, y - up * 1.6, 1, '#4d5b33');
+    }
+    plank(W - 94, 4, 62, 17);
+    text(String(g.score).padStart(6, '0'), W - 63, 16.3, 10.5, '#ffeeb8', 'center');
+  }
+
+  function ribbon(title, sub, a, t) {
+    ctx.globalAlpha = a;
+    ctx.font = `800 15px ${FONT}`;
+    const half = Math.max(62, ctx.measureText(title).width / 2 + 18), y = 36 - Math.max(0, 1 - t * 4) * 10, cx = W / 2;
+    [-1, 1].forEach((d) => A.poly(ctx, [cx + d * (half - 6), y + 5, cx + d * (half + 18), y + 5, cx + d * (half + 11), y + 14, cx + d * (half + 18), y + 23, cx + d * (half - 6), y + 23], '#8e2b3e'));
+    A.box(ctx, cx - half - 1, y - 1, half * 2 + 2, 23, 3, '#2a1526');
+    A.box(ctx, cx - half, y, half * 2, 21, 2.4, '#d0454a');
+    A.line(ctx, [cx - half + 4, y + 2.8, cx + half - 4, y + 2.8], '#f6c86a', 0.8);
+    A.line(ctx, [cx - half + 4, y + 18.2, cx + half - 4, y + 18.2], '#f6c86a', 0.8);
+    text(title, cx, y + 15.8, 15, '#fff0c2', 'center');
+    if (sub) text(sub, cx, y + 34, 7.5, '#ffffff', 'center');
+    ctx.globalAlpha = 1;
+  }
+
+  /* a storybook iris that opens on the hero when a new land begins; drawing only, the game keeps running */
+  let iris = 1;
+  function drawIris(dt) {
+    if (iris >= 1) return;
+    iris = Math.min(1, iris + dt / 0.55);
+    ctx.beginPath();
+    ctx.rect(-10, -10, W + 20, H + 20);
+    ctx.arc(g.hero.x, g.hero.y - 16, 8 + iris * iris * 380, 0, Math.PI * 2, true);
+    ctx.fillStyle = '#1a0e1f';
+    ctx.fill();
   }
 
   function draw(dt) {
@@ -450,33 +504,40 @@
     ctx.setTransform(s, 0, 0, s, sx * s, 0);
 
     liveScenery(land.id, screen);
+    A.tufts(ctx, land.id, C.solidsOf(screen), time, g ? g.hero.x : 70, g ? g.hero.y : GY);
     ambient(land.id, dt);
 
     if (screen.goal) {
       const q = screen.goal;
       const free = g && g.state === 'rescue';
       A.glow(ctx, q.x + 8, q.y - 12, 26, 'rgba(190,255,170,.4)');
-      A.folk(ctx, free ? Math.max(g.hero.x + 14, q.x + 6 - g.stateT * 20) : q.x + 8, q.y, {
+      const cx = free ? Math.max(g.hero.x + 14, q.x + 6 - g.stateT * 20) : q.x + 8;
+      A.inked(ctx, s, cx - 22, q.y - 42, 44, 46, (k) => A.folk(k, cx, q.y, {
         face: -1, t: time + 1, pose: free ? 'idle' : time % 2 < 1 ? 'idle' : 'air',
         tunic: '#d96aa8', tunicDark: '#a94b81', cap: '#c99a3e', scarf: '#ffe27a', flower: true
-      });
+      }));
       if (!free) {                    // golden cage
         for (let i = -1; i <= 2; i++) A.line(ctx, [q.x + 4 + i * 8, q.y - 38, q.x + 4 + i * 8, q.y], 'rgba(255,210,90,.85)', 1);
         A.line(ctx, [q.x - 6, q.y - 38, q.x + 22, q.y - 38], '#ffd25a', 2);
       }
-      A.magpie(ctx, 150, free ? 40 - g.stateT * 14 : 34, time, 0.85);
+      const my = free ? 52 - g.stateT * 14 : 52;
+      A.inked(ctx, s, 126, my - 34, 52, 46, (k) => A.magpie(k, 150, my, time, 0.85));
     }
 
     if (g) {
       for (const c of C.creatures(g)) {
-        if (c.type === 'hawk') A.hawk(ctx, c.x, c.y, time);
-        else if (c.type === 'bat') A.bat(ctx, c.x, c.y, time);
-        else A.spider(ctx, c.x, c.y, time);
+        if (c.type === 'hawk') A.inked(ctx, s, c.x - 14, c.y - 12, 28, 24, (k) => A.hawk(k, c.x, c.y, time));
+        else if (c.type === 'bat') A.inked(ctx, s, c.x - 13, c.y - 10, 26, 18, (k) => A.bat(k, c.x, c.y, time));
+        else {
+          A.line(ctx, [c.x, 0, c.x, c.y - 6], 'rgba(235,235,255,.55)', 0.6);
+          A.inked(ctx, s, c.x - 11, c.y - 8, 22, 18, (k) => A.spider(k, c.x, c.y, time));
+        }
       }
       drawHero();
     } else {                          // title backdrop
-      A.folk(ctx, 70, GY, { face: 1, t: time, pose: 'idle' });
-      A.magpie(ctx, 236, 70 + Math.sin(time * 1.6) * 6, time, 1.2);
+      A.inked(ctx, s, 48, GY - 42, 44, 46, (k) => A.folk(k, 70, GY, { face: 1, t: time, pose: 'idle' }));
+      const my = 70 + Math.sin(time * 1.6) * 6;
+      A.inked(ctx, s, 202, my - 48, 74, 64, (k) => A.magpie(k, 236, my, time, 1.2));
     }
 
     for (const p of parts) {
@@ -492,18 +553,16 @@
     }
     floats = floats.filter((f) => f.t < 1);
     ctx.globalAlpha = 1;
+    A.foreground(ctx, land.id, time);
 
     if (g) {
+      drawIris(dt);
       hud();
       if (banner && mode !== 'over' && mode !== 'won') {
         banner.t += dt;
         const a = Math.min(1, banner.t * 5, (2.6 - banner.t) * 2);
-        if (a > 0) {
-          ctx.globalAlpha = a;
-          text(banner.title, W / 2, 48, 15, '#ffe9a8', 'center');
-          if (banner.sub) text(banner.sub, W / 2, 61, 7.5, '#ffffff', 'center');
-          ctx.globalAlpha = 1;
-        } else banner = null;
+        if (a > 0) ribbon(banner.title, banner.sub, a, banner.t);
+        else banner = null;
       }
     }
   }
