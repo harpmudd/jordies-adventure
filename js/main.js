@@ -174,7 +174,7 @@
     store.set('table', table);
   }
   /* shared family table: set SHARED to the relay's /scores address to switch it on (see server/) */
-  const SHARED = '';
+  const SHARED = 'https://thistlefoot-scores.harpmudd.workers.dev/scores';
   let family = null, pending = null;
   function shared(body) {
     if (!SHARED) return;
