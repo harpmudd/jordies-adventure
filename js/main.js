@@ -3,6 +3,8 @@
   'use strict';
   const { Core: C, Art: A, Sound: S } = window;
   const W = C.W, H = C.H, GY = C.GY;
+  const Story = window.Story;
+  const landName = (land) => (land.id === 'castle' ? Story.keep : land.name);
   const $ = (id) => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
   const back = document.createElement('canvas');
@@ -153,7 +155,7 @@
     painted = '';
     deadAt = null;
     iris = 0;
-    announce(g.route[g.idx].land.name, 'Clover is locked in the Magpie Keep. Head east!');
+    announce(landName(g.route[g.idx].land), Story.setOut);
     show(null);
   }
   function toTitle() {
@@ -180,7 +182,7 @@
     const at = saves[skill], b = $('resumeland');
     const spot = at && C.journeyScreens(at.journey)[at.idx];
     b.hidden = !spot || (at.journey === 1 && at.idx === 0);
-    if (!b.hidden) b.textContent = 'Carry on: ' + spot.land.name;
+    if (!b.hidden) b.textContent = 'Carry on: ' + landName(spot.land);
     $('start').textContent = b.hidden ? 'Set out' : 'Start from the beginning';
     $('start').className = b.hidden ? 'primary' : 'plain';
   }
@@ -309,7 +311,7 @@
     iris = 0;
     mode = 'play';
     painted = '';
-    announce('Journey ' + g.journey, 'The Baron has stolen Clover again. The way is longer now.');
+    announce('Journey ' + g.journey, Story.again);
     show(null);
   });
   $('mute').addEventListener('click', () => { S.init(); setPref('music', prefs.music ? 0 : 1); });
@@ -370,7 +372,7 @@
       } else if (e.e === 'newland') {
         S.sfx('newland');
         iris = 0;
-        announce(e.name, 'Energy restored  ·  speed bonus ' + e.bonus);
+        announce(landName(g.route[g.idx + 1].land), 'Energy restored  ·  speed bonus ' + e.bonus);
       } else if (e.e === 'screen') {
         painted = ''; parts = []; floats = []; heard = []; cackle = 1.2;
         if (g.route[g.idx].first && g.idx === g.farthest) keepPlace(g.journey, g.idx, g.score);
@@ -396,7 +398,7 @@
         const q = g.route[g.idx].screen.goal;
         burst(q.x + 8, q.y - 20, 30, '#ffd25a', 70, 30);
         burst(q.x + 8, q.y - 20, 18, A.xmas ? '#ffffff' : '#ff9bb8', 55, 30);
-        announce('Clover is free!', 'Rescue 10000  ·  energy bonus ' + e.bonus);
+        announce(Story.free, 'Rescue 10000  ·  energy bonus ' + e.bonus);
       }
     }
   }
@@ -846,6 +848,10 @@
 
   // ?touch shows the on-screen controls on a computer too
   document.body.classList.toggle('desktop', matchMedia('(hover: hover) and (pointer: fine)').matches && !location.search.includes('touch'));
+  /* put the story's words on the page */
+  document.title = Story.page;
+  document.querySelectorAll('[data-story]').forEach((el) => { el.textContent = Story[el.dataset.story]; });
+  document.querySelector('.logo h1').dataset.text = Story.title;
   applyPrefs();
   markSkill();
   const lost = store.get('unsent', null);
