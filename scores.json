@@ -24,6 +24,12 @@
   "date": "2026-12-18"
  },
  {
+  "name": "Player",
+  "score": 7100,
+  "skill": 2,
+  "date": "2026-12-18"
+ },
+ {
   "name": "Mike",
   "score": 7000,
   "skill": 4,
