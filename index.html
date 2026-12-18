@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thistlefoot and the Magpie Keep</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#171026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Thistlefoot">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #171026; color: #fff;
+    font-family: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #stage { position: relative; flex: 0 0 auto; width: 100%; aspect-ratio: 320 / 200; max-height: 62%; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+  #controls { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; gap: 10px; }
+  #pad { position: relative; width: min(54vw, 230px); height: min(46vw, 190px); max-height: 100%; touch-action: none; }
+  #jumpzone { position: relative; flex: 1; max-width: 46%; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; touch-action: none; }
+  .btn { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 20px;
+    background: rgba(255,255,255,.11); border: 2px solid rgba(255,255,255,.28); font-weight: bold; font-size: 26px; pointer-events: none; }
+  .btn.on { background: rgba(255,224,130,.5); border-color: #ffe082; }
+  #b-left { left: 0; top: 0; width: 47%; height: 62%; }
+  #b-right { right: 0; top: 0; width: 47%; height: 62%; }
+  #b-down { left: 22%; bottom: 0; width: 56%; height: 34%; font-size: 17px; }
+  #b-jump { position: relative; width: min(30vw, 124px); height: min(30vw, 124px); border-radius: 50%; font-size: 19px; letter-spacing: 1px;
+    background: rgba(226,72,61,.55); border-color: #ff9a90; }
+  #b-jump.on { background: rgba(255,200,90,.75); }
+  #tip { display: none; }
+
+  .tool { position: absolute; z-index: 5; width: 30px; height: 30px; border-radius: 9px; border: 1px solid rgba(255,255,255,.3);
+    background: rgba(18,12,30,.6); color: #fff; font-size: 14px; line-height: 1; touch-action: manipulation; }
+  #tools { position: absolute; z-index: 5; right: calc(6px + env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + min(62.5vw, 62vh) + 6px); display: flex; gap: 8px; }
+  #tools .tool { position: static; width: 38px; height: 34px; }
+  #mute.off { text-decoration: line-through; opacity: .5; }
+
+  @media (orientation: portrait) {
+    #controls { padding-top: 46px; padding-bottom: max(22px, 7vh); align-items: flex-end; }
+  }
+  /* landscape: the buttons get their own side columns so they never cover the picture */
+  @media (orientation: landscape) {
+    #app { --gutter: clamp(136px, 18vw, 230px); }
+    #stage { flex: 1; aspect-ratio: auto; max-height: none; width: auto; min-height: 0; margin: 0 var(--gutter); }
+    #controls { position: absolute; left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); height: 66%; padding: 8px 6px; pointer-events: none; align-items: flex-end; }
+    #pad, #jumpzone { pointer-events: auto; }
+    #pad { width: calc(var(--gutter) - 12px); height: min(48vh, 200px); }
+    #jumpzone { flex: 0 0 calc(var(--gutter) - 12px); max-width: none; height: 100%; justify-content: center; align-items: flex-end; padding-bottom: 14px; }
+    #b-jump { width: min(27vh, 116px); height: min(27vh, 116px); }
+    #b-down { left: 10%; width: 80%; }
+    #tools { top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px); flex-direction: column; }
+    #tools .tool { width: 34px; height: 30px; }
+  }
+  /* mouse and keyboard: the picture gets the whole window */
+  body.desktop #stage { flex: 1; aspect-ratio: auto; max-height: none; margin: 0; }
+  body.desktop #controls { display: none; }
+  body.desktop #tools { top: 8px; }
+
+  .panel { position: absolute; inset: 0; z-index: 10; display: none; overflow-y: auto; touch-action: pan-y; padding: calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); }
+  .panel.show { display: flex; }
+  .card { margin: auto; width: min(100%, 460px); background: rgba(24,16,42,.92); border: 1px solid rgba(255,224,150,.4); border-radius: 18px; padding: 18px 20px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  h1 { font-family: Georgia, serif; color: #ffe29a; font-size: clamp(24px, 6.5vmin, 38px); line-height: 1.05; }
+  h1 small { display: block; font-size: .55em; color: #b9e8a8; margin-top: 4px; }
+  h2 { font-family: Georgia, serif; color: #ffe29a; font-size: 28px; margin-bottom: 8px; }
+  p { font-size: 14px; line-height: 1.45; margin: 9px 0; color: #e6dcf5; }
+  .skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 4px; }
+  button.choice, button.primary, button.plain { font: inherit; color: #fff; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); padding: 9px 4px; touch-action: manipulation; }
+  button.choice b { display: block; font-size: 14px; }
+  button.choice span { font-size: 11px; opacity: .75; }
+  button.choice.sel { border-color: #ffe082; background: rgba(255,224,130,.24); }
+  button.primary { display: block; width: 100%; margin-top: 10px; background: #e2483d; border-color: #ff9a90; font-size: 19px; font-weight: bold; padding: 11px; }
+  button.plain { display: block; width: 100%; margin-top: 8px; }
+  details { text-align: left; margin-top: 10px; font-size: 13px; color: #e6dcf5; }
+  summary { text-align: center; color: #ffe29a; padding: 4px; }
+  details li { margin: 5px 0 5px 18px; line-height: 1.4; }
+  #best { font-size: 12px; min-height: 1em; margin: 8px 0 0; }
+  @media (orientation: landscape) and (max-height: 480px) {
+    .card { padding: 10px 16px; }
+    h1 small { display: inline; margin-left: 8px; }
+    h1 { font-size: 22px; }
+    p { margin: 5px 0; font-size: 12px; }
+    button.choice { padding: 5px 4px; }
+    button.primary { margin-top: 6px; padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><canvas id="game"></canvas></div>
+  <div id="controls">
+    <div id="pad" aria-label="Move and duck">
+      <div class="btn" id="b-left">&#9664;&#xFE0E;</div>
+      <div class="btn" id="b-right">&#9654;&#xFE0E;</div>
+      <div class="btn" id="b-down">&#9660;&#xFE0E;&nbsp;DUCK</div>
+    </div>
+    <div id="jumpzone" aria-label="Jump"><div class="btn" id="b-jump">JUMP</div></div>
+  </div>
+</div>
+
+<div id="tools">
+  <button class="tool" id="pause" aria-label="Pause">&#10074;&#10074;</button>
+  <button class="tool" id="mute" aria-label="Sound on">&#9834;</button>
+  <button class="tool" id="full" aria-label="Full screen">&#9974;&#xFE0E;</button>
+</div>
+
+<div class="panel show" id="title">
+  <div class="card">
+    <h1>Thistlefoot <small>and the Magpie Keep</small></h1>
+    <p>The Magpie Baron has carried Clover off to his keep. Cross wood, down and cavern, and bring Clover home.</p>
+    <div class="skills">
+      <button class="choice" data-skill="1"><b>Sprout</b><span>no creatures</span></button>
+      <button class="choice" data-skill="2"><b>Rambler</b><span>classic</span></button>
+      <button class="choice" data-skill="3"><b>Ranger</b><span>faster</span></button>
+      <button class="choice" data-skill="4"><b>Warden</b><span>fierce</span></button>
+    </div>
+    <button class="primary" id="start">Set out</button>
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li><b>Hop:</b> JUMP while standing still.</li>
+        <li><b>Running jump:</b> JUMP while running. Lower and shorter than a leap.</li>
+        <li><b>Leap:</b> JUMP, then JUMP again just as you land. This clears wide gaps.</li>
+        <li><b>Forward jump:</b> JUMP again a moment later than that.</li>
+        <li><b>Duck:</b> under low bats. Keep your feet down when a hawk flies high.</li>
+        <li>You cannot steer in mid-air, and one knock costs a life.</li>
+        <li>Energy drains as you go. Reaching a new land refills it and pays a speed bonus.</li>
+        <li>Keyboard: arrows or WASD, Space to jump, P to pause. Gamepads work too.</li>
+      </ul>
+    </details>
+    <p id="best"></p>
+  </div>
+</div>
+
+<div class="panel" id="paused"><div class="card"><h2>Paused</h2>
+  <button class="primary" id="resume">Keep going</button>
+  <button class="plain" id="quit">Quit to title</button>
+</div></div>
+
+<div class="panel" id="over"><div class="card"><h2>The road ends here</h2>
+  <p id="overscore"></p>
+  <button class="primary" id="again">Try again</button>
+  <button class="plain" id="menu">Title screen</button>
+</div></div>
+
+<div class="panel" id="won"><div class="card"><h2>Clover is home!</h2>
+  <p id="wonscore"></p>
+  <p>But magpies do not give up easily. The next journey is longer and quicker.</p>
+  <button class="primary" id="onward">Journey on</button>
+</div></div>
+
+<script src="js/core.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
