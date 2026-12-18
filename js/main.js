@@ -281,8 +281,8 @@
         shake = 1;
         deadAt = { x: e.x, y: Math.min(e.y, H - 4), why: e.why };
         burst(e.x, Math.min(e.y - 10, H - 8), 26, '#ffe9a0', 80, 30);
-        const WHY = { tired: 'Out of energy!', fall: 'A long way down!', hawk: 'Snatched by a hawk!', bat: 'Bowled over by a bat!', spider: 'Caught by a spider!' };
-        announce(WHY[e.why] || 'Ouch!', g.lives === 1 ? 'Last life' : g.lives > 0 ? g.lives + ' lives left' : '');
+        const WHY = { tired: 'Time for a rest!', fall: 'Whoops-a-daisy!', hawk: 'Bumped by a hawk!', bat: 'Bumped by a bat!', spider: 'Tickled by a spider!' };
+        announce(WHY[e.why] || 'Oopsy!', g.lives === 1 ? 'One more try left' : g.lives > 0 ? g.lives + ' tries left' : '');
       } else if (e.e === 'newland') {
         S.sfx('newland');
         iris = 0;
@@ -304,6 +304,9 @@
       } else if (e.e === 'rescue') {
         S.stop();
         S.sfx('rescue');
+        const q = g.route[g.idx].screen.goal;
+        burst(q.x + 8, q.y - 20, 30, '#ffd25a', 70, 30);
+        burst(q.x + 8, q.y - 20, 18, A.xmas ? '#ffffff' : '#ff9bb8', 55, 30);
         announce('Clover is free!', 'Rescue 10000  ·  energy bonus ' + e.bonus);
       }
     }
@@ -311,7 +314,7 @@
 
   /* ---------- drawing ---------- */
   function ambient(land, dt) {
-    const want = { village: 14, woods: 26, fields: 18, cavern: 14, castle: 16 }[land];
+    const want = { village: A.xmas ? 3 : 14, woods: 26, fields: A.xmas ? 6 : 18, cavern: 14, castle: 16 }[land];
     let n = 0;
     for (const p of parts) if (p.amb) n++;
     if (n < want && Math.random() < 0.3) {
@@ -336,7 +339,7 @@
 
   function liveScenery(land, screen) {
     if (land === 'fields') {
-      // clouds and windmill sails
+      // drifting clouds
       ctx.globalAlpha = 0.75;
       [[30, 28, 1], [150, 16, 0.7], [260, 46, 0.85]].forEach(([x, y, s]) => {
         const cx = (x + time * 4 * s) % (W + 80) - 40;
@@ -345,12 +348,8 @@
         A.oval(ctx, cx + 8 * s, y - 3 * s, 9 * s, 6 * s, '#ffffff');
       });
       ctx.globalAlpha = 1;
-      for (let i = 0; i < 4; i++) {
-        const a = time * 0.8 + i * Math.PI / 2;
-        A.line(ctx, [232, 102, 232 + Math.cos(a) * 24, 102 + Math.sin(a) * 24], '#7a5a3c', 1.4);
-        A.line(ctx, [232 + Math.cos(a + 0.12) * 9, 102 + Math.sin(a + 0.12) * 9, 232 + Math.cos(a + 0.12) * 23, 102 + Math.sin(a + 0.12) * 23], '#efe4c6', 3.5);
-      }
     }
+    A.live(ctx, time);
     for (const p of screen.pits) {
       if (p.kind === 'stream') {
         ctx.fillStyle = '#2a86b8';
@@ -394,7 +393,7 @@
       const t = g.stateT;
       if (deadAt.why !== 'fall') {
         const y = deadAt.y - Math.sin(Math.min(1, t) * Math.PI) * 26 + Math.max(0, t - 1) * 30;
-        A.inked(ctx, scale, deadAt.x - 30, y - 45, 60, 60, (k) => A.folk(k, deadAt.x, y, { face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true }));
+        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, { face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.xmas }));
       }
       for (let i = 0; i < 3; i++) {
         const a = time * 6 + i * 2.1;
@@ -403,9 +402,41 @@
       return;
     }
     A.oval(ctx, h.x, shadowY(h), Math.max(3, 10 - (shadowY(h) - h.y) * 0.1), 2.5, 'rgba(0,0,0,.28)');
-    const pose = !h.ground ? 'air' : h.duck ? 'duck' : Math.abs(h.vx) > 1 ? 'run' : 'idle';
-    A.inked(ctx, scale, h.x - 24, h.y - 40, 48, 46, (k) => A.folk(k, h.x, h.y, { face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: h.vy, squash }));
+    let pose = !h.ground ? 'air' : h.duck ? 'duck' : Math.abs(h.vx) > 1 ? 'run' : 'idle';
+    let y = h.y;
+    if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Clover; drawing only
+      const k = Math.abs(Math.sin((g.stateT - 1.6) * 6));
+      y -= k * 5;
+      if (k > 0.2) pose = 'air';
+    }
+    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, { face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, hat: A.xmas }));
   }
+  function heart(x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + r * 1.1);
+    ctx.bezierCurveTo(x - r * 2.2, y - r * 0.4, x - r, y - r * 1.8, x, y - r * 0.6);
+    ctx.bezierCurveTo(x + r, y - r * 1.8, x + r * 2.2, y - r * 0.4, x, y + r * 1.1);
+    ctx.fillStyle = '#ff6f8e';
+    ctx.fill();
+  }
+
+  /* Christmas snowfall: one path per frame, no gradients */
+  const flakes = [];
+  for (let i = 0; i < 70; i++) flakes.push({ x: Math.random() * W, y: Math.random() * GY, s: 0.35 + Math.random() * 0.75, v: 7 + Math.random() * 13, p: Math.random() * 6 });
+  function snow(dt) {
+    ctx.beginPath();
+    for (const f of flakes) {
+      f.y += f.v * dt;
+      f.x += (Math.sin(time * 1.2 + f.p) * 6 - 3) * dt;
+      if (f.y > GY + 4) { f.y = -3; f.x = Math.random() * (W + 20); }
+      if (f.x < -4) f.x += W + 8;
+      ctx.moveTo(f.x + f.s, f.y);
+      ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fill();
+  }
+
   function shadowY(h) {
     let y = H + 20;
     for (const r of g.solids) if (h.x > r.x - 2 && h.x < r.x + r.w + 2 && r.y >= h.y - 0.5) y = Math.min(y, r.y);
@@ -497,7 +528,7 @@
     const idx = g ? g.idx : 0;
     const { land, screen } = route[idx];
     const key = land.id + idx + ':' + (g ? g.journey : 0);
-    if (painted !== key) { A.paintScreen(back, s, route, idx, C.solidsOf(screen)); painted = key; }
+    if (painted !== key) { A.paintScreen(back, s, route, idx, C.solidsOf(screen)); painted = key; soil(land.id); }
     ctx.drawImage(back, 0, 0);
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 6 : 0;
     if (sx) ctx.drawImage(back, sx * s, 0);
@@ -506,22 +537,43 @@
     liveScenery(land.id, screen);
     A.tufts(ctx, land.id, C.solidsOf(screen), time, g ? g.hero.x : 70, g ? g.hero.y : GY);
     ambient(land.id, dt);
+    // snow falls behind every character, so it never hides a hazard's edge
+    if (A.xmas && (land.id === 'village' || land.id === 'woods' || land.id === 'fields')) snow(dt);
 
     if (screen.goal) {
       const q = screen.goal;
-      const free = g && g.state === 'rescue';
-      A.glow(ctx, q.x + 8, q.y - 12, 26, 'rgba(190,255,170,.4)');
-      const cx = free ? Math.max(g.hero.x + 14, q.x + 6 - g.stateT * 20) : q.x + 8;
-      A.inked(ctx, s, cx - 22, q.y - 42, 44, 46, (k) => A.folk(k, cx, q.y, {
-        face: -1, t: time + 1, pose: free ? 'idle' : time % 2 < 1 ? 'idle' : 'air',
+      const free = g && g.state === 'rescue', ft = free ? g.stateT : 0;
+      A.halo(ctx, q.x + 8, q.y - 14, 28 + (free ? Math.min(1, ft) * 16 : 0), 'rgba(200,255,170,.45)');
+      // Clover waits in the cage, then runs to Thistlefoot and they hop together
+      const reach = free ? g.hero.x + 16 : 0;
+      const cx = free ? Math.max(reach, q.x + 8 - Math.max(0, ft - 0.6) * 26) : q.x + 8;
+      const walking = free && ft > 0.6 && cx > reach;
+      const hop = free && !walking && ft > 1.6 ? Math.abs(Math.sin((ft - 1.6) * 6 + 0.8)) * 5 : 0;
+      const cpose = walking ? 'run' : hop > 1 ? 'air' : free ? 'idle' : time % 2 < 1 ? 'idle' : 'air';
+      A.inked(ctx, s, cx - 22, q.y - hop - 50, 44, 54, (k) => A.folk(k, cx, q.y - hop, {
+        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, hat: A.xmas,
         tunic: '#d96aa8', tunicDark: '#a94b81', cap: '#c99a3e', scarf: '#ffe27a', flower: true
       }));
-      if (!free) {                    // golden cage
-        for (let i = -1; i <= 2; i++) A.line(ctx, [q.x + 4 + i * 8, q.y - 38, q.x + 4 + i * 8, q.y], 'rgba(255,210,90,.85)', 1);
-        A.line(ctx, [q.x - 6, q.y - 38, q.x + 22, q.y - 38], '#ffd25a', 2);
+      // golden cage: it lifts away and fades when Clover is free
+      const lift = free ? ft * ft * 40 : 0, cageA = free ? Math.max(0, 1 - ft / 1.2) : 1;
+      if (cageA > 0) {
+        ctx.globalAlpha = cageA;
+        for (let i = -1; i <= 2; i++) A.line(ctx, [q.x + 4 + i * 8, q.y - 38 - lift, q.x + 4 + i * 8, q.y - lift], 'rgba(255,210,90,.85)', 1);
+        A.line(ctx, [q.x - 6, q.y - 38 - lift, q.x + 22, q.y - 38 - lift], '#ffd25a', 2);
+        A.line(ctx, [q.x - 6, q.y - lift, q.x + 22, q.y - lift], '#ffd25a', 1.4);
+        ctx.globalAlpha = 1;
       }
-      const my = free ? 52 - g.stateT * 14 : 52;
-      A.inked(ctx, s, 126, my - 34, 52, 46, (k) => A.magpie(k, 150, my, time, 0.85));
+      if (free && ft > 1.6) {          // little hearts float up between them
+        for (let i = 0; i < 3; i++) {
+          const k = ((ft - 1.6) * 0.6 + i / 3) % 1;
+          ctx.globalAlpha = Math.sin(k * Math.PI);
+          heart((g.hero.x + cx) / 2 + Math.sin(k * 7 + i) * 4, q.y - 30 - k * 24, 2.6 + i * 0.4);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // the Baron flaps off in a huff
+      const bx = free ? 150 + ft * ft * 22 : 150, my = free ? 52 - ft * 18 : 52;
+      A.inked(ctx, s, bx - 26, my - 36, 58, 50, (k) => A.magpie(k, bx, my, time, 0.85, { flap: free }));
     }
 
     if (g) {
@@ -534,10 +586,11 @@
         }
       }
       drawHero();
-    } else {                          // title backdrop
-      A.inked(ctx, s, 48, GY - 42, 44, 46, (k) => A.folk(k, 70, GY, { face: 1, t: time, pose: 'idle' }));
-      const my = 70 + Math.sin(time * 1.6) * 6;
-      A.inked(ctx, s, 202, my - 48, 74, 64, (k) => A.magpie(k, 236, my, time, 1.2));
+    } else {                          // title backdrop: Thistlefoot sets out, the Baron hovers, low enough to clear the logo
+      A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
+      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, { face: 1, t: time, pose: 'idle', hat: A.xmas }));
+      const mx = 252 + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
+      A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.magpie(k, mx, my, time, 1.05, { flap: true }));
     }
 
     for (const p of parts) {
@@ -565,6 +618,69 @@
         else banner = null;
       }
     }
+  }
+
+  /* ---------- the soil behind the portrait controls continues the land's own ground ---------- */
+  const SOIL = {
+    village: ['#7a9a4a', '#6d4a33', '#3d281e'],
+    woods: ['#4f8a46', '#4a3528', '#241a15'],
+    fields: ['#c6b03e', '#8a6236', '#4a3320'],
+    cavern: ['#6a5fa8', '#342d5e', '#17132e'],
+    castle: ['#8d81a6', '#4b4162', '#241e34']
+  };
+  const svgURL = (w, h, body) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`) + '")';
+  let soilLand = '';
+  function soil(land) {
+    if (land === soilLand) return;
+    soilLand = land;
+    const [lip, top, deep] = SOIL[land], r = A.rng(land.length * 31 + 7);
+    const outdoor = land !== 'cavern' && land !== 'castle';
+    const wave = (y, d) => `M-20 ${y} q30 ${d} 60 0 t60 0 t60 0 t60 0 t60 0`;
+    let tile = '', crown = '';
+    if (land === 'castle') {
+      for (let y = 0; y < 260; y += 26) {
+        for (let x = (y / 26 % 2) * -40; x < 240; x += 80) tile += `<rect x="${x + 2}" y="${y + 2}" width="76" height="22" rx="4" fill="${(x + y) % 3 ? '#fff' : '#000'}" opacity=".06"/><path d="M${x + 6} ${y + 5}h68" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>`;
+      }
+    } else {
+      [50, 130, 210].forEach((y, i) => { tile += `<path d="${wave(y, 10 + i * 3)}" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="3"/>`; });
+      for (let i = 0; i < 9; i++) {
+        const x = r() * 240, y = r() * 260, rx = 4 + r() * 7, ry = 3 + r() * 4;
+        tile += `<ellipse cx="${x}" cy="${y + 2}" rx="${rx}" ry="${ry}" fill="#000" opacity=".2"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".09"/>`;
+      }
+      if (land === 'fields') {
+        tile += `<path d="${wave(86, 8)} v16 q-30 8 -60 0 t-60 0 t-60 0 t-60 0 t-60 0z" fill="#efe2b8" opacity=".3"/>`;
+        for (let i = 0; i < 4; i++) tile += `<ellipse cx="${r() * 240}" cy="${92 + r() * 8}" rx="5" ry="3" fill="#2a2228" opacity=".45"/>`;
+      }
+      if (land === 'cavern') {
+        const gem = A.xmas ? ['#ff9aa6', '#a8ffc0', '#fff0a8'] : ['#b8f4ff', '#ffc4f2'];
+        for (let i = 0; i < 5; i++) {
+          const x = r() * 240, y = r() * 260, c = gem[i % gem.length];
+          tile += `<path d="M${x - 24} ${y - 8} l14 8 l18 -5 l16 9" fill="none" stroke="${c}" stroke-opacity=".3" stroke-width="2"/><path d="M${x - 4} ${y + 4} l4 -12 l4 12z" fill="${c}" opacity=".55"/>`;
+        }
+      }
+    }
+    if (outdoor) {
+      // roots hanging down from the grass line
+      for (let i = 0; i < 6; i++) {
+        const x = 15 + i * 40 + r() * 16;
+        crown += `<path d="M${x} 8 q${6 - r() * 12} 14 ${2 - r() * 4} 26 t${4 - r() * 8} 24" fill="none" stroke="#2a160c" stroke-opacity=".45" stroke-width="${1.5 + r() * 2}" stroke-linecap="round"/>`;
+      }
+      if (A.xmas) crown += '<path d="M0 0h240v7q-10 7-20 0t-20 0t-20 0t-20 0t-20 0t-20 0t-20 0t-20 0t-20 0t-20 0t-20 0t-20 0z" fill="#f4f8ff"/>';
+    } else if (land === 'cavern') {
+      for (let i = 0; i < 6; i++) { const x = 10 + i * 40 + r() * 20, h = 12 + r() * 22; crown += `<path d="M${x - 8} 6 L${x} ${6 + h} L${x + 8} 6z" fill="#0d0a20" opacity=".55"/>`; }
+    }
+    const st = document.body.style;
+    st.setProperty('--lip', A.xmas && outdoor ? '#f4f8ff' : lip);
+    st.setProperty('--soil1', top);
+    st.setProperty('--soil2', deep);
+    st.setProperty('--soil-tile', svgURL(240, 260, tile));
+    st.setProperty('--soil-crown', crown ? svgURL(240, 70, crown) : 'none');
+  }
+
+  /* ---------- Christmas trim for the menus ---------- */
+  if (A.xmas) {
+    document.body.classList.add('xmas');
+    document.querySelectorAll('.card').forEach((c) => c.insertAdjacentHTML('afterbegin', '<i class="garland" aria-hidden="true"></i>'));
   }
 
   /* ---------- loop ---------- */

@@ -47,7 +47,16 @@
       chords: 'Cm Ab Fm G Cm Eb G Cm',
       tune: 'C5 C5 Eb5 G5 C6:2 G5:2  Ab5 G5 Eb5 C5 Eb5:4  F5 F5 Ab5 C6 F6:2 C6:2  D6 B5 G5 D5 B4:4  C5 Eb5 G5 C6 Eb6:2 D6 C6  Bb5:2 G5 Eb5 G5:2 Bb5:2  B5 G5 D5 G5 B5 D6 F6 D6  C6:4 C5:2 -:2' }
   };
-  Object.values(SONGS).forEach((s) => { s.notes = melody(s.tune); s.prog = s.chords.split(' '); });
+  /* Christmas title: "Deck the Halls", a traditional Welsh carol in the public domain */
+  SONGS.noel = { bpm: 116, bar: 8, lead: 'bell', drums: false,
+    chords: 'D D A D  D D A D  A D E A  D D G D',
+    tune: 'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  E5 F#5 G5 E5 F#5:3 E5  D5:2 C#5:2 D5:4 ' +
+          'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  E5 F#5 G5 E5 F#5:3 E5  D5:2 C#5:2 D5:4 ' +
+          'E5:3 F#5 G5:2 E5:2  F#5:3 G5 A5:2 E5:2  F#5 Ab5 A5:2 B5 C#6 D6:2  C#6:2 B5:2 A5:4 ' +
+          'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  B5 B5 B5 B5 A5:3 G5  F#5:2 E5:2 D5:4' };
+  Object.values(SONGS).forEach((s) => { s.notes = melody(s.tune); s.prog = s.chords.split(/\s+/); });
+  /* from the 1st of December through Christmas Day sleigh bells ride along with the music (not in the cavern) */
+  const XMAS = !!(root.Art && root.Art.xmas);
 
   function init() {
     if (ac) { if (ac.state !== 'running') ac.resume(); return; }
@@ -153,12 +162,18 @@
         if (inBar === 2 || inBar === 6) noise(musicBus, nextT, 0.09, 0.09, 1800);
         noise(musicBus, nextT, 0.03, inBar % 2 ? 0.035 : 0.018, 7000);
       }
+      if (XMAS && songName !== 'cavern') {
+        const v = inBar % 2 ? 0.018 : 0.034;
+        for (let k = 0; k < 3; k++) noise(musicBus, nextT + k * 0.017, 0.07, v * (1 - k * 0.25), 6500);
+        if (inBar % 2 === 0) { tone(musicBus, 'sine', 4186, nextT, 0.09, 0.008); tone(musicBus, 'sine', 5274, nextT + 0.01, 0.07, 0.006); }
+      }
       nextT += eighth;
       step++;
     }
   }
 
   function play(name) {
+    if (XMAS && name === 'title') name = 'noel';
     if (songName === name) return;
     songName = name;
     if (!ac) return;
@@ -177,7 +192,7 @@
     leap: (t) => { tone(sfxBus, 'square', 300, t, 0.24, 0.08, 0.005, 900); noise(sfxBus, t, 0.2, 0.06, 3000); },
     land: (t) => noise(sfxBus, t, 0.07, 0.12, 500),
     points: () => run('E6 A6', 0.07, 'triangle', 0.16),
-    die: (t) => { tone(sfxBus, 'sawtooth', 520, t, 0.55, 0.13, 0.005, 70); noise(sfxBus, t, 0.25, 0.18, 800); run('- - - - - G4 Eb4 C4', 0.11, 'triangle', 0.22, 0.3); },
+    die: (t) => { tone(sfxBus, 'triangle', 620, t, 0.45, 0.16, 0.005, 160); noise(sfxBus, t, 0.12, 0.08, 1500); run('- - - - - G4 E4 C4', 0.11, 'triangle', 0.2, 0.3); },
     over: () => run('G4 - E4 - C4 - Bb3 - C3', 0.17, 'triangle', 0.3, 0.45),
     newland: () => run('C5 E5 G5 C6 - G5 C6', 0.09, 'square', 0.08, 0.22),
     rescue: () => run('D5 F#5 A5 D6 - A5 D6 F#6 - E6 F#6 A6', 0.13, 'triangle', 0.24, 0.5),

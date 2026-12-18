@@ -45,22 +45,19 @@
   @media (orientation: portrait) {
     #controls { padding-top: 46px; padding-bottom: max(22px, 7vh); align-items: flex-end; }
   }
-  /* landscape: full-size picture, with see-through buttons laid over its lower corners */
+  /* landscape: the buttons live in margins beside the picture, so thumbs never cover it.
+     Each margin is at least a thumb wide; on wide phones the picture still fills the height. */
   @media (orientation: landscape) {
-    #app { --gutter: clamp(136px, 18vw, 230px); }
-    #stage { flex: 1; aspect-ratio: auto; max-height: none; width: 100%; min-height: 0; margin: 0; }
-    #controls { position: absolute; left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); height: 66%; padding: 8px 6px; pointer-events: none; align-items: flex-end; }
-    #pad, #jumpzone { pointer-events: auto; }
-    #pad { width: calc(var(--gutter) - 12px); height: min(48vh, 200px); }
-    #jumpzone { flex: 0 0 calc(var(--gutter) - 12px); max-width: none; height: 100%; justify-content: center; align-items: flex-end; padding-bottom: 14px; }
-    #b-jump { width: min(27vh, 116px); height: min(27vh, 116px); }
-    #b-down { left: 10%; width: 80%; }
+    #app { flex-direction: row;
+      --gutter: min(260px, max(min(132px, 17vw), calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 160vh) / 2))); }
+    #controls { display: contents; }
+    #pad { order: 0; flex: 0 0 calc(var(--gutter) - 10px); width: auto; height: min(64vh, 250px); margin: 0 5px max(10px, 4vh); align-self: flex-end; }
+    #stage { order: 1; flex: 1; min-width: 0; aspect-ratio: auto; max-height: none; height: 100%; margin: 0; }
+    #jumpzone { order: 2; flex: 0 0 var(--gutter); max-width: none; align-self: stretch; justify-content: center; align-items: flex-end; padding-bottom: max(14px, 6vh); }
+    #b-jump { width: min(calc(var(--gutter) - 16px), 32vh, 124px); height: min(calc(var(--gutter) - 16px), 32vh, 124px); }
+    #b-down { left: 6%; width: 88%; }
     #tools { top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px); flex-direction: column; }
-    #tools .tool { width: 34px; height: 30px; opacity: .7; }
-    .btn { background: rgba(20,12,36,.22); border-color: rgba(255,255,255,.34); color: rgba(255,255,255,.75); }
-    #b-jump { background: rgba(226,72,61,.3); }
-    .btn.on { background: rgba(255,224,130,.42); }
-    #b-jump.on { background: rgba(255,200,90,.55); }
+    #tools .tool { width: 34px; height: 30px; }
   }
   /* mouse and keyboard: the picture gets the whole window */
   body.desktop #stage { flex: 1; aspect-ratio: auto; max-height: none; margin: 0; }
@@ -105,11 +102,17 @@
   :root { --ink: #2a1526; --gold: #f6c86a; --cream: #fff0c2; }
   html, body { background: #2b1a17; font-family: "Grandstander", "Trebuchet MS", system-ui, sans-serif; }
   #controls { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22180%22%20height%3D%22190%22%20viewBox%3D%220%200%20180%20190%22%3E%3Cg%20fill%3D%22%23fff%22%20opacity%3D%22.055%22%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2230%22%20rx%3D%229%22%20ry%3D%226%22/%3E%3Cellipse%20cx%3D%22120%22%20cy%3D%2296%22%20rx%3D%2213%22%20ry%3D%228%22/%3E%3Cellipse%20cx%3D%2278%22%20cy%3D%22150%22%20rx%3D%226%22%20ry%3D%224%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%2224%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%22104%22%20r%3D%222.5%22/%3E%3C/g%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%22.22%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%2062q30%2014%2056%202t44%208%2040-4%2040-6%22/%3E%3Cpath%20d%3D%22M56%2064q4%2022-10%2034%22/%3E%3Cpath%20d%3D%22M0%20172q40-16%2082-2t98%202%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg, #5a3a2a, #2f1d18 55%, #1c100f); }
+  /* the soil continues the current land's ground; main.js sets these per land */
+  body { --lip: #7a9a4a; --soil1: #6d4a33; --soil2: #3d281e; --soil-tile: none; --soil-crown: none; }
   @media (orientation: portrait) {
     #stage { border-bottom: 3px solid var(--ink); }
-    #controls { box-shadow: inset 0 6px 0 #6f9a3e, inset 0 9px 0 var(--ink), inset 0 22px 20px -12px rgba(0,0,0,.6); }
+    #controls { background: var(--soil-crown) 0 0 / 240px 70px repeat-x, var(--soil-tile) 0 0 / 240px 260px repeat, linear-gradient(180deg, var(--soil1), var(--soil2) 55%, #150b0c);
+      box-shadow: inset 0 6px 0 var(--lip), inset 0 9px 0 var(--ink), inset 0 22px 20px -12px rgba(0,0,0,.6); }
   }
-  @media (orientation: landscape) { #controls { background: none; } #app { background: #170d14; } }
+  @media (orientation: landscape) {
+    #app { background: linear-gradient(90deg, rgba(10,4,12,.55), rgba(10,4,12,.2) 18%, rgba(10,4,12,.2) 82%, rgba(10,4,12,.55)), var(--soil-tile) 0 0 / 240px 260px repeat, linear-gradient(180deg, var(--soil1), var(--soil2) 70%, #150b0c); }
+    #stage canvas { box-shadow: 0 0 0 3px var(--ink), 0 6px 18px rgba(0,0,0,.5); }
+  }
 
   .btn { color: transparent; font-size: 0; border: 3px solid var(--ink); border-radius: 26px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20d%3D%22M29%2012%2017%2024l12%2012%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d0%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") center / 44px no-repeat, radial-gradient(circle at 40% 30%, #b9794a, #7a4628 62%, #55301d);
     box-shadow: inset 0 3px 0 rgba(255,220,170,.4), inset 0 -6px 0 rgba(0,0,0,.28), 0 5px 0 var(--ink), 0 10px 14px rgba(0,0,0,.4); }
@@ -119,7 +122,6 @@
     box-shadow: inset 0 0 0 5px var(--gold), inset 0 0 0 7px var(--ink), 0 6px 0 var(--ink), 0 12px 16px rgba(0,0,0,.45); }
   .btn.on { transform: translateY(4px); filter: brightness(1.35); box-shadow: inset 0 3px 8px rgba(0,0,0,.35), 0 1px 0 var(--ink); }
   #b-jump.on { filter: brightness(1.3); }
-  @media (orientation: landscape) { .btn { opacity: .58; } .btn.on { opacity: .85; } }
 
   .tool { border: 2px solid var(--ink); background: radial-gradient(circle at 40% 30%, #b9794a, #6d3f25); color: var(--cream); box-shadow: 0 3px 0 var(--ink); }
 
@@ -139,7 +141,62 @@
   button.primary { font-family: "Berkshire Swash", Georgia, serif; font-weight: 400; font-size: 24px; letter-spacing: .5px; color: var(--cream); border: 3px solid var(--ink); background: linear-gradient(#e8605a, #b02f40); box-shadow: inset 0 0 0 2px var(--gold), 0 5px 0 var(--ink); text-shadow: 0 2px 0 var(--ink); }
   .scores li.new { color: #b02f40; }
   button:active { transform: translateY(3px); }
-  @media (orientation: landscape) and (max-height: 480px) { h1 { font-size: 28px; -webkit-text-stroke-width: 4px; } button.primary { font-size: 19px; } }
+  @media (orientation: landscape) and (max-height: 480px) { h2 { font-size: 24px; } button.primary { font-size: 19px; } }
+
+  /* ---- the title: a logo over the scene, the menu card beneath it ---- */
+  #title { flex-direction: column; align-items: center; background: linear-gradient(180deg, rgba(20,8,24,0) 45%, rgba(20,8,24,.4)); }
+  .logo { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none;
+    animation: logo-drop .9s cubic-bezier(.2,1.45,.45,1) both; }
+  .logo h1 { position: relative; font-size: clamp(46px, 14vmin, 96px); line-height: 1.02; padding: 0 .12em; letter-spacing: .5px;
+    -webkit-text-stroke: 0; text-shadow: none; color: transparent; }
+  .logo h1::before { content: attr(data-text); position: absolute; left: 0; right: 0; top: 0; padding: inherit; color: #b86a24;
+    -webkit-text-stroke: .17em var(--ink); text-shadow: 0 .08em 0 var(--ink), 0 .16em .22em rgba(0,0,0,.45); }
+  .logo h1 span { position: relative; background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.95) 50%, transparent 58%) 160% 0 / 300% 100% no-repeat,
+    linear-gradient(180deg, #fff6c4 8%, #ffd25e 45%, #f2952c 88%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: logo-shine 5.5s 1.4s ease-in-out infinite; }
+  .logo .sub { position: relative; margin-top: -.2em; padding: .2em 1.3em .28em; font: 400 clamp(15px, 4.4vmin, 28px) "Berkshire Swash", Georgia, serif; color: var(--cream);
+    background: linear-gradient(#df5450, #a92f3f); border: 3px solid var(--ink); border-radius: 5px; transform: rotate(-1.5deg);
+    box-shadow: inset 0 0 0 2px var(--gold), 0 4px 0 var(--ink); text-shadow: 0 2px 0 var(--ink); animation: logo-unfurl .7s .45s cubic-bezier(.2,1.4,.5,1) both; }
+  .logo .sub::before, .logo .sub::after { content: ""; position: absolute; top: .45em; bottom: -.4em; width: 1.4em; z-index: -1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cpath d='M2 2H38V38H2L13 20z' fill='%238e2b3e' stroke='%232a1526' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+  .logo .sub::before { left: -1.05em; }
+  .logo .sub::after { right: -1.05em; transform: scaleX(-1); }
+  .greet { display: none; margin: 0 0 .1em; font: 400 clamp(16px, 4.6vmin, 30px) "Berkshire Swash", Georgia, serif; color: #fff;
+    -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 rgba(42,21,38,.5); animation: logo-drop .9s .2s cubic-bezier(.2,1.45,.45,1) both; }
+  body.xmas .greet { display: block; }
+  @keyframes logo-drop { from { opacity: 0; transform: translateY(-40px) scale(.85); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes logo-unfurl { from { opacity: 0; transform: rotate(-1.5deg) scaleX(.2); } to { opacity: 1; transform: rotate(-1.5deg); } }
+  @keyframes logo-shine { 0%, 55% { background-position: 160% 0, 0 0; } 100% { background-position: -60% 0, 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .logo, .logo .sub, .greet, .logo h1 span { animation: none; } }
+  #title .card { flex: 0 0 auto; }
+  /* portrait: the logo sits in the sky of the picture and the menu card below it, so the scene stays in view */
+  @media (orientation: portrait) {
+    body:not(.desktop) #title { padding-top: env(safe-area-inset-top); background: none; }
+    body:not(.desktop) #title .logo { height: min(62.5vw, 62vh); justify-content: flex-start; padding-top: 3.5vw; }
+    body:not(.desktop) #title .card { margin: 14px auto auto; }
+  }
+  @media (orientation: landscape), (hover: hover) and (pointer: fine) {
+    #title { justify-content: center; gap: 4px; }
+    #title .card { margin: 10px auto 0; width: min(100%, 430px); }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    .logo h1 { font-size: 40px; }
+    .logo .sub { font-size: 15px; }
+    .greet { font-size: 16px; -webkit-text-stroke-width: 3px; }
+  }
+
+  /* ---- Christmas: holly, a red ring and a string of lights on every card ---- */
+  body.xmas .card { box-shadow: 0 0 0 7px #b02f40, 0 0 0 10px var(--ink), 0 18px 40px rgba(0,0,0,.55), inset 0 0 36px rgba(140,90,40,.35); }
+  body.xmas .card::before, body.xmas .card::after { top: -18px; width: 34px; height: 28px; border: 0; border-radius: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 28'%3E%3Cg stroke='%232a1526' stroke-width='1.6'%3E%3Cellipse cx='10' cy='15' rx='9' ry='4.6' transform='rotate(-25 10 15)' fill='%232f8a3e'/%3E%3Cellipse cx='24' cy='15' rx='9' ry='4.6' transform='rotate(25 24 15)' fill='%23379a46'/%3E%3Ccircle cx='15' cy='19' r='3.4' fill='%23e2333f'/%3E%3Ccircle cx='20.5' cy='19.5' r='3.4' fill='%23e2333f'/%3E%3Ccircle cx='17.8' cy='15' r='3.4' fill='%23ff4a55'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+  body.xmas .card::before { left: -18px; }  body.xmas .card::after { right: -18px; }
+  .garland { position: absolute; left: 18px; right: 18px; top: -12px; height: 18px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='18'%3E%3Cpath d='M0 3Q20 13 40 3T80 3' fill='none' stroke='%231d3a1d' stroke-width='1.6'/%3E%3Cg stroke='%232a1526' stroke-width='1'%3E%3Cellipse cx='10' cy='10' rx='2.6' ry='3.6' fill='%23ff5a5a'/%3E%3Cellipse cx='30' cy='10' rx='2.6' ry='3.6' fill='%23ffd65a'/%3E%3Cellipse cx='50' cy='10' rx='2.6' ry='3.6' fill='%235ee07c'/%3E%3Cellipse cx='70' cy='10' rx='2.6' ry='3.6' fill='%236ac0ff'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 18px repeat-x; }
+  .garland::after { content: ""; position: absolute; inset: -6px 0; animation: twinkle 1.8s steps(1) infinite;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='30'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff6c0' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%23fff6c0' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='10' cy='16' r='8' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='16' r='8' fill='url(%23g)'/%3E%3C/svg%3E") 0 0 / 80px 30px repeat-x; }
+  @keyframes twinkle { 50% { background-position: 40px 0; } }
+  body.xmas .logo .sub { border-top-color: var(--ink); }
+  body.xmas .logo .sub > i { position: absolute; left: 4px; right: 4px; top: -7px; height: 9px; border-radius: 6px 6px 3px 3px; background: #f4f8ff; border: 2px solid var(--ink); border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -162,8 +219,12 @@
 </div>
 
 <div class="panel show" id="title">
+  <div class="logo">
+    <p class="greet">Merry Christmas!</p>
+    <h1 data-text="Thistlefoot"><span>Thistlefoot</span></h1>
+    <div class="sub"><i></i>and the Magpie Keep</div>
+  </div>
   <div class="card">
-    <h1>Thistlefoot <small>and the Magpie Keep</small></h1>
     <p>The Magpie Baron has carried Clover off to his keep. Cross wood, down and cavern, and bring Clover home.</p>
     <div class="skills">
       <button class="choice" data-skill="1"><b>Sprout</b><span>no creatures</span></button>
@@ -197,7 +258,7 @@
   <button class="plain" id="quit">Quit to title</button>
 </div></div>
 
-<div class="panel" id="over"><div class="card"><h2>The road ends here</h2>
+<div class="panel" id="over"><div class="card"><h2>What an adventure!</h2>
   <p id="overscore"></p>
   <label id="namerow" hidden>Your name <input id="name" maxlength="12" autocomplete="off" enterkeyhint="done"></label>
   <button class="primary" id="again">Try again</button>
