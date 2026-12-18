@@ -13,6 +13,7 @@
   };
 
   let scale = 3, g = null, mode = 'title', painted = '', best = store.get('best', 0);
+  let table = store.get('table', best ? [{ name: 'Player', score: best, skill: 2 }] : []), entry = null;
   let skill = store.get('skill', 2), muted = store.get('muted', false);
   let parts = [], floats = [], banner = null, squash = 0, shake = 0, time = 0, lastBeep = 0, deadAt = null;
 
@@ -85,6 +86,7 @@
 
   const JUMPKEYS = ['ArrowUp', 'KeyW', 'Space', 'KeyZ'];
   window.addEventListener('keydown', (e) => {
+    if (e.target.id === 'name') { if (e.key === 'Enter') e.target.blur(); return; }
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     S.init();
     if (!e.repeat && JUMPKEYS.includes(e.code) && mode === 'play') jumpQueued = true;
@@ -143,7 +145,8 @@
     mode = 'title';
     g = null;
     painted = '';
-    $('best').textContent = best ? 'Best score ' + best : '';
+    entry = null;
+    showScores();
     S.setHurry(false);
     S.play('title');
     show('title');
@@ -153,6 +156,40 @@
     else if (mode === 'paused') { mode = 'play'; show(null); S.resume(); }
   }
   function saveBest() { if (g && g.score > best) { best = g.score; store.set('best', best); return true; } return false; }
+
+  /* top ten on this device; one entry per game, placed when the game ends or is quit */
+  function record() {
+    saveBest();
+    entry = null;
+    if (!g || g.score <= 0) return;
+    const e = { name: store.get('name', 'Player'), score: g.score, skill: g.skill };
+    const next = table.concat(e).sort((a, b) => b.score - a.score).slice(0, 10);
+    if (!next.includes(e)) return;
+    table = next;
+    entry = e;
+    store.set('table', table);
+  }
+  function showScores() {
+    document.querySelectorAll('.scores').forEach((list) => {
+      list.textContent = '';
+      table.forEach((e) => {
+        const li = document.createElement('li'), pts = document.createElement('span');
+        li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[2]).name;
+        pts.textContent = e.score;
+        li.append(pts);
+        li.classList.toggle('new', e === entry);
+        list.append(li);
+      });
+    });
+    $('scorebox').hidden = !table.length;
+  }
+  $('name').addEventListener('input', () => {
+    if (!entry) return;
+    entry.name = $('name').value.trim() || 'Player';
+    store.set('name', entry.name);
+    store.set('table', table);
+    showScores();
+  });
 
   document.querySelectorAll('[data-skill]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -167,7 +204,7 @@
   $('start').addEventListener('click', start);
   $('again').addEventListener('click', start);
   $('menu').addEventListener('click', toTitle);
-  $('quit').addEventListener('click', () => { saveBest(); S.resume(); toTitle(); });
+  $('quit').addEventListener('click', () => { record(); S.resume(); toTitle(); });
   $('resume').addEventListener('click', togglePause);
   $('pause').addEventListener('click', togglePause);
   $('onward').addEventListener('click', () => {
@@ -228,8 +265,13 @@
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
       else if (e.e === 'over') {
         mode = 'over';
-        const record = saveBest();
-        $('overscore').textContent = 'Score ' + g.score + (record ? '  ·  new best!' : '');
+        const isBest = g.score > best;
+        record();
+        $('overscore').textContent = 'Score ' + g.score + (isBest ? '  ·  new best!' : '');
+        $('namerow').hidden = !entry;
+        $('name').value = entry && entry.name !== 'Player' ? entry.name : '';
+        $('name').placeholder = 'Player';
+        showScores();
         S.stop();
         S.sfx('over');
         show('over');
