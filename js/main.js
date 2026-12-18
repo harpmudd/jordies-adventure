@@ -130,6 +130,7 @@
     document.body.classList.toggle('playing', !id);
   }
   function start() {
+    send();
     S.init();
     S.sfx('blip');
     g = C.newGame(skill);
@@ -142,6 +143,8 @@
     show(null);
   }
   function toTitle() {
+    send();
+    shared();
     mode = 'title';
     g = null;
     painted = '';
@@ -163,30 +166,49 @@
     entry = null;
     if (!g || g.score <= 0) return;
     const e = { name: store.get('name', 'Player'), score: g.score, skill: g.skill };
+    pending = e;
     const next = table.concat(e).sort((a, b) => b.score - a.score).slice(0, 10);
     if (!next.includes(e)) return;
     table = next;
     entry = e;
     store.set('table', table);
   }
+  /* shared family table: set SHARED to the relay's /scores address to switch it on (see server/) */
+  const SHARED = '';
+  let family = null, pending = null;
+  function shared(body) {
+    if (!SHARED) return;
+    fetch(SHARED, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : {})
+      .then((r) => (r.ok ? r.json() : null))
+      .then((list) => { if (Array.isArray(list)) { family = list; showScores(); } })
+      .catch(() => {});                       // offline: this phone's own table stays
+  }
+  /* sent once, after the player has had the chance to type a name */
+  function send() { if (pending) { shared(pending); pending = null; } }
+
   function showScores() {
+    const rows = family || table;
+    const mine = (e) => e === entry || (family && entry && e.name === entry.name && e.score === entry.score);
     document.querySelectorAll('.scores').forEach((list) => {
       list.textContent = '';
-      table.forEach((e) => {
+      rows.forEach((e) => {
         const li = document.createElement('li'), pts = document.createElement('span');
         li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[2]).name;
         pts.textContent = e.score;
         li.append(pts);
-        li.classList.toggle('new', e === entry);
+        li.classList.toggle('new', !!mine(e));
         list.append(li);
       });
     });
-    $('scorebox').hidden = !table.length;
+    $('scorebox').hidden = !rows.length;
+    $('scorebox').querySelector('summary').textContent = family ? 'Family high scores' : 'High scores';
   }
   $('name').addEventListener('input', () => {
+    const name = $('name').value.trim() || 'Player';
+    if (pending) pending.name = name;
+    store.set('name', name);
     if (!entry) return;
-    entry.name = $('name').value.trim() || 'Player';
-    store.set('name', entry.name);
+    entry.name = name;
     store.set('table', table);
     showScores();
   });
@@ -229,6 +251,7 @@
     else fsEl.requestFullscreen().catch(() => {});
   });
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) send();
     pointers.clear();
     refreshTouch();
     for (const k in keys) keys[k] = false;
@@ -268,8 +291,8 @@
         const isBest = g.score > best;
         record();
         $('overscore').textContent = 'Score ' + g.score + (isBest ? '  ·  new best!' : '');
-        $('namerow').hidden = !entry;
-        $('name').value = entry && entry.name !== 'Player' ? entry.name : '';
+        $('namerow').hidden = !(entry || (SHARED && pending));
+        $('name').value = pending && pending.name !== 'Player' ? pending.name : '';
         $('name').placeholder = 'Player';
         showScores();
         S.stop();
