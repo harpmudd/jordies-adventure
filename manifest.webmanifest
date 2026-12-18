@@ -1,6 +1,6 @@
 {
-  "name": "Thistlefoot and the Magpie Keep",
-  "short_name": "Thistlefoot",
+  "name": "Jordie’s Adventure",
+  "short_name": "Jordie",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

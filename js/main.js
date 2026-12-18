@@ -705,7 +705,7 @@
   }
 
   function extras(land, screen, dt) {
-    // evening draws in the further Thistlefoot travels
+    // evening draws in the further Jordie travels
     const dusk = g.idx / Math.max(1, g.route.length - 1);
     if (land.id !== 'castle' && land.id !== 'cavern' && dusk > 0.05) {
       ctx.fillStyle = 'rgba(70,30,110,' + (dusk * 0.2).toFixed(3) + ')';
@@ -798,7 +798,7 @@
       const q = screen.goal;
       const free = g && g.state === 'rescue', ft = free ? g.stateT : 0;
       A.halo(ctx, q.x + 8, q.y - 14, 28 + (free ? Math.min(1, ft) * 16 : 0), 'rgba(200,255,170,.45)');
-      // Clover waits in the cage, then runs to Thistlefoot and they hop together
+      // Clover waits in the cage, then runs to Jordie and they hop together
       const reach = free ? g.hero.x + 16 : 0;
       const cx = free ? Math.max(reach, q.x + 8 - Math.max(0, ft - 0.6) * 26) : q.x + 8;
       const walking = free && ft > 0.6 && cx > reach;
@@ -842,7 +842,7 @@
       }
       if (mode === 'intro') drawOpening(opening);
       else drawHero();
-    } else {                          // title backdrop: Thistlefoot sets out, the Baron hovers, low enough to clear the logo
+    } else {                          // title backdrop: Jordie sets out, the Baron hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
       A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])));
       const mx = 252 + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;

@@ -1,4 +1,4 @@
-/* Thistlefoot - deterministic game simulation. No DOM, no audio: also runs in node (tools/solve.js). */
+/* Jordie's Adventure - deterministic game simulation. No DOM, no audio: also runs in node (tools/solve.js). */
 (function (root) {
   'use strict';
 

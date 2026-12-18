@@ -798,7 +798,7 @@
     circle(c, x - w * 1.35 - sway, top - w * 0.9 + sway * 0.3, w * 0.32, '#ffffff');
   }
 
-  /* Thistlefoot (and Clover): acorn-folk with a cap, leaf tunic and trailing scarf. (x,y) = feet. */
+  /* Jordie (and Clover): acorn-folk with a cap, leaf tunic and trailing scarf. (x,y) = feet. */
   function folk(c, x, y, o) {
     const face = o.face || 1, t = o.t || 0, vy = o.vy || 0;
     const duck = o.pose === 'duck', air = o.pose === 'air', run = o.pose === 'run', idle = !duck && !air && !run;

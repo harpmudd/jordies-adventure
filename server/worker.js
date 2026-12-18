@@ -1,6 +1,6 @@
 /* Family high scores: a small relay that keeps scores.json on the repository's "scores" branch.
    The GitHub token is a Cloudflare secret (GITHUB_TOKEN); it never reaches the game or the repository. */
-const FILE = 'https://api.github.com/repos/harpmudd/thistlefoot/contents/scores.json';
+const FILE = 'https://api.github.com/repos/harpmudd/jordies-adventure/contents/scores.json';
 const BRANCH = 'scores';
 const ORIGIN = 'https://harpmudd.github.io';
 const KEEP = 10;
@@ -11,7 +11,7 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 
 const github = (env, url, init = {}) => fetch(url, Object.assign({}, init, {
-  headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'thistlefoot-scores' }
+  headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'jordies-adventure-scores' }
 }));
 
 async function read(env) {
