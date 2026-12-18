@@ -138,7 +138,7 @@
     }
   }
 
-  /* the Magpie Keep on the skyline: it grows as the journey nears it */
+  /* the Squirrel Keep on the skyline: it grows as the journey nears it */
   function keepSil(c, x, base, s, col, lit) {
     const tower = (cx, w, h, roof) => {
       c.fillStyle = col;
@@ -497,11 +497,12 @@
       pillars.forEach((x) => {
         poly(c, [x - 9, 14, x + 9, 14, x + 9, 58, x, 51, x - 9, 58], '#7c2745');
         line(c, [x - 9, 15, x + 9, 15], '#f6c86a', 1);
-        // the Baron's crest: a little magpie on the banner
-        oval(c, x, 32, 4.2, 4.6, '#16182a');
-        oval(c, x - 1, 33.5, 2.2, 2.6, '#f4f1ea');
-        circle(c, x - 2.6, 27.6, 2.4, '#16182a');
-        poly(c, [x - 4.6, 27.4, x - 7, 28.4, x - 4.6, 29], '#e6a62e');
+        // the King's crest: a little squirrel on the banner
+        circle(c, x + 3.4, 30, 3.2, '#d8894a');
+        circle(c, x + 2.4, 34, 2.4, '#d8894a');
+        oval(c, x - 0.6, 33.6, 3, 3.8, '#c9763a');
+        circle(c, x - 1.6, 28.4, 2.6, '#c9763a');
+        poly(c, [x - 3.6, 26.4, x - 3.8, 22.6, x - 1.8, 24.6, x - 0.6, 22.2, x + 0.4, 26], '#ffd25a');
         if (XMAS) {
           c.beginPath();
           c.arc(x, 74, 6.5, 0, TAU);
@@ -513,20 +514,13 @@
         }
       });
       if (!hall) {
-        // a tapestry of the Baron, very pleased with himself
+        // a tapestry of the Squirrel King, very pleased with himself
         const x = 160;
         line(c, [x - 26, 24, x + 26, 24], '#c9a24a', 1.6);
         box(c, x - 22, 25, 44, 64, 1, '#3f5a8a');
         box(c, x - 19, 28, 38, 58, 1, '#5274a8');
         for (let i = 0; i < 9; i++) line(c, [x - 20 + i * 5, 89, x - 20 + i * 5, 93], '#f6c86a', 1);
-        oval(c, x, 64, 9, 10, '#16182a');
-        oval(c, x - 2, 66, 5, 6, '#f4f1ea');
-        poly(c, [x + 6, 60, x + 17, 70, x + 14, 73, x + 5, 66], '#16182a');
-        circle(c, x - 4, 49, 6, '#16182a');
-        poly(c, [x - 9, 48, x - 15, 51, x - 9, 52], '#e6a62e');
-        circle(c, x - 6, 48, 1.4, '#ffe37a');
-        box(c, x - 8, 38, 8, 5, 1, XMAS ? '#d8343f' : '#7c2745');
-        if (XMAS) circle(c, x - 4, 37, 1.6, '#ffffff');
+        squirrel(c, x - 5, 70, 0, 1.05);
       }
       if (XMAS) {
         // garland swags with lights, high on the wall
@@ -798,7 +792,7 @@
     circle(c, x - w * 1.35 - sway, top - w * 0.9 + sway * 0.3, w * 0.32, '#ffffff');
   }
 
-  /* Jordie (and Clover): acorn-folk with a cap, leaf tunic and trailing scarf. (x,y) = feet. */
+  /* Jordie (and Dusty): acorn-folk with a cap, leaf tunic and trailing scarf. (x,y) = feet. */
   function folk(c, x, y, o) {
     const face = o.face || 1, t = o.t || 0, vy = o.vy || 0;
     const duck = o.pose === 'duck', air = o.pose === 'air', run = o.pose === 'run', idle = !duck && !air && !run;
@@ -945,48 +939,41 @@
     line(c, [x - 0.9, y + 2.3, x, y + 2.8, x + 0.9, y + 2.3], '#1b1226', 0.45);
   }
 
-  /* the Magpie Baron: round, vain and rather pleased with his monocle */
-  function magpie(c, x, y, t, s, o) {
+  /* the Squirrel King: round, vain, enormous tail, crown and a royal cape that spreads when he leaps */
+  function squirrel(c, x, y, t, s, o) {
     o = o || {};
     c.save();
     c.translate(x, y);
     c.scale(s, s);
     const b = Math.sin(t * 2.4);
     const flap = o.flap ? Math.sin(t * 14) : b * 0.25;
-    poly(c, [8, -7, 31, -1 + b * 1.5, 30, 3 + b * 1.5, 7, -1], '#16213d');
-    poly(c, [10, -5.5, 29, -0.5 + b * 1.5, 28.5, 1.4 + b * 1.5, 9, -2.5], '#2f7a8a');
-    line(c, [-3, 2, -4, 10], '#d99a2b', 1.6);
-    line(c, [3, 2, 4, 10], '#d99a2b', 1.6);
-    line(c, [-6, 10, -2, 10], '#d99a2b', 1.2);
-    line(c, [2, 10, 6, 10], '#d99a2b', 1.2);
-    oval(c, 0, -6, 11.5, 10.5, '#18203a');
-    oval(c, -3.5, -3, 6.2, 7, '#f6f3ec');
-    poly(c, [-9, -14, 7, -14, 9, -7, -1, -10, -10, -7.5], '#9a3052');
-    c.save();
-    c.translate(3, -10);
-    c.rotate(-0.25 - flap * 0.55);
-    poly(c, [-2, 0, 14, -2, 17, 4, 12, 8, 0, 6], '#25417a');
-    poly(c, [0, 0.6, 7, 0, 6, 4.4, 0, 4.4], '#eef0f4');
-    for (let i = 0; i < 3; i++) line(c, [8 + i * 2.8, 1, 9.5 + i * 2.8, 6.5], '#4a78b8', 0.7);
-    c.restore();
-    circle(c, -7, -18 + b, 7.4, '#18203a');
-    poly(c, [-12.5, -19.5 + b, -20, -16.5 + b, -12.5, -14.8 + b], '#f0b23a');
-    circle(c, -9, -19 + b, 2.4, '#ffffff');
-    circle(c, -9.4, -18.8 + b, 1.2, '#140c08');
-    circle(c, -9.8, -19.4 + b, 0.45, '#ffffff');
-    c.beginPath();
-    c.arc(-9, -19 + b, 3.2, 0, TAU);
-    c.strokeStyle = '#f6c86a';
-    c.lineWidth = 0.8;
-    c.stroke();
-    line(c, [-6, -17 + b, -4, -11], 'rgba(246,200,106,.8)', 0.4);
-    circle(c, -5, -15.5 + b, 1.2, 'rgba(255,140,160,.45)');
-    if (XMAS) santaHat(c, -6.5, -24.5 + b, 6.4, t, o.flap ? 2 : 0);
-    else {
-      box(c, -12, -27.5 + b, 11, 3, 1, '#7c2745');
-      box(c, -10, -36 + b, 7, 9, 1, '#7c2745');
-      line(c, [-10, -29.5 + b, -3, -29.5 + b], '#f6c86a', 1);
-    }
+    const fur = '#b4622c', dark = '#8a451d', cream = '#f7dfb8';
+    // tail: a big curl of overlapping puffs
+    [[11, 1, 6], [17, -4, 7.5], [20, -13, 8], [17, -22, 7.5], [10, -25, 5.5]].forEach(([tx, ty, r], i) => circle(c, tx + b * i * 0.3, ty, r, dark));
+    [[11, 1, 4], [17, -4, 5], [20, -13, 5.4], [17, -22, 5], [11, -25, 3.4]].forEach(([tx, ty, r], i) => circle(c, tx + b * i * 0.3, ty, r, '#d8894a'));
+    // cape
+    const out = o.flap ? 9 + flap * 3 : 0;
+    poly(c, [-6, -13, 5, -13, 12 + out, 6 - out * 0.7, 6 + out * 0.5, 8 - out * 0.3, -2, 4], '#b02f40');
+    line(c, [12 + out, 6 - out * 0.7, 6 + out * 0.5, 8 - out * 0.3, -2, 4], '#f6f3ec', 2);
+    oval(c, -3, 9, 4.4, 2.2, dark); oval(c, 5, 9, 4.4, 2.2, dark);
+    oval(c, 0, -3, 9.5, 11, fur);
+    oval(c, -3, -1, 5.4, 8, cream);
+    // paws holding an acorn
+    oval(c, -6, -3, 3, 3.6, '#e9ad5e'); oval(c, -6, -6, 3.8, 2.2, '#6d4020');
+    line(c, [-1, -7, -5, -3], dark, 2.6);
+    // head
+    poly(c, [-10, -22 + b, -9.5, -31 + b, -5, -24 + b], fur);
+    poly(c, [-3, -23 + b, 1.5, -31 + b, 2.5, -21 + b], fur);
+    circle(c, -5, -17 + b, 8, fur);
+    oval(c, -10, -14.5 + b, 5, 4, cream);
+    circle(c, -14.6, -15.6 + b, 1.4, '#2a1526');
+    circle(c, -7.5, -19 + b, 2.3, '#ffffff'); circle(c, -8, -18.8 + b, 1.3, '#140c08'); circle(c, -8.4, -19.4 + b, 0.45, '#ffffff');
+    box(c, -11.6, -12.6 + b, 2.2, 2.4, 0.4, '#ffffff');
+    circle(c, -3.5, -15 + b, 1.4, 'rgba(255,120,130,.45)');
+    // crown, with a snowy rim at Christmas
+    poly(c, [-10, -23 + b, -10.5, -31 + b, -7, -27 + b, -5, -33 + b, -3, -27 + b, 0.5, -31 + b, 0, -23 + b], '#ffd25a');
+    circle(c, -5, -26 + b, 1.3, '#d8343f');
+    if (XMAS) { line(c, [-10.5, -23.4 + b, 0.5, -23.4 + b], '#ffffff', 2.2); circle(c, -5, -33.5 + b, 1.6, '#ffffff'); }
     c.restore();
   }
 
@@ -1113,5 +1100,5 @@
     });
   }
 
-  root.Art = { xmas: XMAS, inked, tufts, foreground, paintScreen, live, folk, hawk, bat, spider, magpie, glow, halo, circle, oval, box, poly, line, rng };
+  root.Art = { xmas: XMAS, inked, tufts, foreground, paintScreen, live, folk, hawk, bat, spider, squirrel, glow, halo, circle, oval, box, poly, line, rng };
 })(this);

@@ -76,7 +76,7 @@
     ], extra: [
       scr({ haz: [spikes(62), spikes(130, 14), spikes(204), spikes(270, 12)], flyers: [bat(26, 60, 3.6, 0)] })
     ] },
-    { id: 'castle', name: 'The Magpie Keep', screens: [
+    { id: 'castle', name: 'The Squirrel Keep', screens: [
       scr({ solids: [ledge(88, 34, 18, 'bench'), ledge(208, 44, 26, 'table')], haz: [haz('candles', 160, 12, 16, 200)],
             spiders: [spider(146, 8, 3.2, 0), spider(280, 8, 3.6, 1.4, 3)] }),
       scr({ haz: [haz('candles', 92, 12, 16, 200), fence(178), haz('skull', 252, 12, 13, 300)] }),

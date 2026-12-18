@@ -247,7 +247,7 @@
     hawk: (t) => { tone(sfxBus, 'sawtooth', 1500, t, 0.28, 0.035, 0.03, 900); tone(sfxBus, 'sawtooth', 1350, t + 0.3, 0.2, 0.025, 0.02, 1000); },
     bat: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 2600, t + i * 0.07, 0.04, 0.02, 0.004, 3600); },
     spider: (t) => { tone(sfxBus, 'sine', 620, t, 0.14, 0.09, 0.01, 280); tone(sfxBus, 'sine', 300, t + 0.14, 0.18, 0.06, 0.01, 520); },
-    magpie: (t) => { for (let i = 0; i < 6; i++) { tone(sfxBus, 'square', i % 2 ? 640 : 760, t + i * 0.085, 0.06, 0.045, 0.006, 480); noise(sfxBus, t + i * 0.085, 0.05, 0.035, 2500); } },
+    squirrel: (t) => { for (let i = 0; i < 9; i++) { const at = t + i * 0.055 + (i > 4 ? 0.12 : 0); tone(sfxBus, 'square', 1500 + (i % 3) * 220, at, 0.035, 0.03, 0.003, 950); noise(sfxBus, at, 0.02, 0.04, 3500); } },
     giggle: (t) => { for (let i = 0; i < 5; i++) tone(sfxBus, 'triangle', 880 + (i % 2) * 180 + i * 30, t + i * 0.1, 0.08, 0.09, 0.008, 1250 + i * 40); },
     blip: (t) => tone(sfxBus, 'triangle', 660, t, 0.08, 0.15, 0.004, 990)
   };

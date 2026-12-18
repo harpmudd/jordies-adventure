@@ -361,7 +361,7 @@
       if (near && !heard[i]) S.sfx(c.type);
       heard[i] = near;
     });
-    if (g.route[g.idx].screen.goal && (cackle -= dt) <= 0) { cackle = 5 + Math.random() * 3; S.sfx('magpie'); }
+    if (g.route[g.idx].screen.goal && (cackle -= dt) <= 0) { cackle = 5 + Math.random() * 3; S.sfx('squirrel'); }
   }
 
   /* ---------- story moments and page turns: drawing only, the rules never see them ---------- */
@@ -393,7 +393,7 @@
     document.body.classList.remove('story');
     announce(landName(g.route[0].land), Story.setOut);
   }
-  /* Clover is waving in the snow; the Baron swoops in and carries Clover off */
+  /* Dusty is waving in the snow; the King swoops in and carries Dusty off */
   function drawOpening(t) {
     const home = 196, grab = 2.6;
     const bx = t < grab ? 380 - (380 - home) * Math.pow(t / grab, 2) : home + Math.pow(t - grab, 2) * 34;
@@ -401,9 +401,9 @@
     const cx = t < grab ? home : bx, cy = t < grab ? GY : by + 34;
     A.inked(ctx, scale, cx - 24, cy - 50, 48, 54, (k) => A.folk(k, cx, cy, {
       face: -1, t: time, pose: t < grab ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.6 || t > grab,
-      tunic: '#d96aa8', tunicDark: '#a94b81', cap: '#c99a3e', scarf: '#ffe27a', flower: true
+      tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0'
     }));
-    A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (k) => A.magpie(k, bx, by, time, 1.05, { flap: true }));
+    A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (k) => A.squirrel(k, bx, by, time, 1.05, { flap: true }));
     const line = Story.opening[Math.min(2, Math.floor(t / 2.2))];
     A.box(ctx, 12, 14, W - 24, 22, 6, 'rgba(42,21,38,.85)');
     text(line, W / 2, 29, 9, '#fff0c2', 'center');
@@ -460,7 +460,7 @@
         S.stop();
         S.sfx('rescue');
         setTimeout(() => S.sfx('giggle'), 1700);
-        setTimeout(() => S.sfx('magpie'), 700);
+        setTimeout(() => S.sfx('squirrel'), 700);
         const q = g.route[g.idx].screen.goal;
         burst(q.x + 8, q.y - 20, 30, '#ffd25a', 70, 30);
         burst(q.x + 8, q.y - 20, 18, A.xmas ? '#ffffff' : '#ff9bb8', 55, 30);
@@ -563,7 +563,7 @@
     let y = h.y;
     still = pose === 'idle' && g.state === 'play' ? still + 1 / 60 : 0;
     const wave = still % 7 > 5.5;
-    if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Clover; drawing only
+    if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Dusty; drawing only
       const k = Math.abs(Math.sin((g.stateT - 1.6) * 6));
       y -= k * 5;
       if (k > 0.2) pose = 'air';
@@ -728,11 +728,11 @@
         ctx.restore();
       }
     }
-    // the Baron flaps past to jeer at each new land
+    // the King flaps past to jeer at each new land
     if (flyby < 2.6) {
       if (mode === 'play') flyby += dt;
       const x = W + 30 - flyby * 150, y = 70 + Math.sin(flyby * 7) * 6;
-      A.inked(ctx, scale, x - 30, y - 42, 66, 56, (k) => A.magpie(k, x, y, time, 0.7, { flap: true }));
+      A.inked(ctx, scale, x - 30, y - 42, 66, 56, (k) => A.squirrel(k, x, y, time, 0.7, { flap: true }));
     }
     // the whole neighbourhood turns up to celebrate
     if (g.state === 'rescue' && g.stateT > 1.2) {
@@ -798,7 +798,7 @@
       const q = screen.goal;
       const free = g && g.state === 'rescue', ft = free ? g.stateT : 0;
       A.halo(ctx, q.x + 8, q.y - 14, 28 + (free ? Math.min(1, ft) * 16 : 0), 'rgba(200,255,170,.45)');
-      // Clover waits in the cage, then runs to Jordie and they hop together
+      // Dusty waits in the cage, then runs to Jordie and they hop together
       const reach = free ? g.hero.x + 16 : 0;
       const cx = free ? Math.max(reach, q.x + 8 - Math.max(0, ft - 0.6) * 26) : q.x + 8;
       const walking = free && ft > 0.6 && cx > reach;
@@ -806,9 +806,9 @@
       const cpose = walking ? 'run' : hop > 1 ? 'air' : free ? 'idle' : time % 2 < 1 ? 'idle' : 'air';
       A.inked(ctx, s, cx - 22, q.y - hop - 50, 44, 54, (k) => A.folk(k, cx, q.y - hop, {
         face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, hat: A.xmas, wave: !free && time % 4 < 1.6,
-        tunic: '#d96aa8', tunicDark: '#a94b81', cap: '#c99a3e', scarf: '#ffe27a', flower: true
+        tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0'
       }));
-      // golden cage: it lifts away and fades when Clover is free
+      // golden cage: it lifts away and fades when Dusty is free
       const lift = free ? ft * ft * 40 : 0, cageA = free ? Math.max(0, 1 - ft / 1.2) : 1;
       if (cageA > 0) {
         ctx.globalAlpha = cageA;
@@ -825,13 +825,13 @@
         }
         ctx.globalAlpha = 1;
       }
-      // the Baron flaps off in a huff
+      // the King flaps off in a huff
       const bx = free ? 150 + ft * ft * 22 : 150, my = free ? 52 - ft * 18 : 52;
-      A.inked(ctx, s, bx - 26, my - 36, 58, 50, (k) => A.magpie(k, bx, my, time, 0.85, { flap: free }));
+      A.inked(ctx, s, bx - 26, my - 36, 58, 50, (k) => A.squirrel(k, bx, my, time, 0.85, { flap: free }));
     }
 
     if (g) {
-      treats(screen);
+      if (mode !== 'intro') treats(screen);
       for (const c of C.creatures(g)) {
         if (c.type === 'hawk') A.inked(ctx, s, c.x - 14, c.y - 12, 28, 24, (k) => A.hawk(k, c.x, c.y, time));
         else if (c.type === 'bat') A.inked(ctx, s, c.x - 13, c.y - 10, 26, 18, (k) => A.bat(k, c.x, c.y, time));
@@ -842,11 +842,11 @@
       }
       if (mode === 'intro') drawOpening(opening);
       else drawHero();
-    } else {                          // title backdrop: Jordie sets out, the Baron hovers, low enough to clear the logo
+    } else {                          // title backdrop: Jordie sets out, the King hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
       A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])));
       const mx = 252 + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
-      A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.magpie(k, mx, my, time, 1.05, { flap: true }));
+      A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.squirrel(k, mx, my, time, 1.05, { flap: true }));
     }
 
     for (const p of parts) {

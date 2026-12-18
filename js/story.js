@@ -5,18 +5,18 @@
     title: 'Jordie\u2019s',                 // the big word on the title screen
     sub: 'Adventure',           // the ribbon under it
     page: 'Jordie\u2019s Adventure',
-    friend: 'Clover',
-    keep: 'The Magpie Keep',              // name of the last land
-    intro: 'The Magpie Baron has carried Clover off to his keep. Jordie sets out across wood, down and cavern to bring Clover home.',
-    setOut: 'Clover is locked in the Magpie Keep. Head east!',
-    again: 'The Baron has stolen Clover again. The way is longer now.',
-    free: 'Clover is free!',
-    home: 'Clover is home!',
-    after: 'But magpies do not give up easily. The next journey is longer and quicker.',
+    friend: 'Dusty',
+    keep: 'The Squirrel Keep',              // name of the last land
+    intro: 'The Squirrel King has carried Dusty off to the Squirrel Keep. Jordie sets out across wood, down and cavern to bring Dusty home.',
+    setOut: 'Dusty is locked in the Squirrel Keep. Head east!',
+    again: 'The Squirrel King has run off with Dusty again. The way is longer now.',
+    free: 'Dusty is free!',
+    home: 'Dusty is home!',
+    after: 'But squirrels do not give up easily. The next journey is longer and quicker.',
     // the opening scene, one line at a time
-    opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Magpie Baron snatches Clover!', 'Off you go, Jordie. Bring Clover home!'],
-    // what the Baron calls out as each land begins
-    taunts: { woods: '"You\u2019ll get lost in MY woods!"', fields: '"Mind the wind, little one!"', cavern: '"Far too dark down there for you!"', castle: '"Wipe your boots! I just polished!"' }
+    opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Squirrel King snatches Dusty!', 'Off you go, Jordie. Bring Dusty home!'],
+    // what the Squirrel King calls out as each land begins
+    taunts: { woods: '"You\u2019ll never find my acorns!"', fields: '"Mind the wind, little one!"', cavern: '"Far too dark down there for you!"', castle: '"Wipe your boots! I just polished!"' }
   };
   root.Story = STORY;
 })(this);
