@@ -49,10 +49,12 @@
   /* `extra` screens are added from the second journey on. */
   const LANDS = [
     { id: 'village', name: 'Acorn Hollow', screens: [
-      scr({ haz: [fence(200)], sign: true })
+      scr({ haz: [fence(200)], sign: true }),
+      scr({ haz: [fence(104), mound(210)] })
     ] },
     { id: 'woods', name: 'The Whisperwood', screens: [
       scr({ haz: [fence(108), fence(214)] }),
+      scr({ haz: [mound(92), bramble(196, 30)] }),
       scr({ pits: [pit(132, 44, 'stream')], haz: [fence(250)], flyers: [hawk(46, 56, 5, 1.2)] }),
       scr({ haz: [fence(70), bramble(150, 34), fence(256)], flyers: [hawk(46, 62, 5.5, 3, 3)] })
     ], extra: [
@@ -60,6 +62,7 @@
     ] },
     { id: 'fields', name: 'Windy Downs', screens: [
       scr({ haz: [mound(84), mound(172), bramble(244, 30)] }),
+      scr({ haz: [bramble(96, 32), fence(214)], pits: [pit(150, 42)] }),
       scr({ solids: [ledge(96, 40, 22), ledge(136, 48, 44)], haz: [mound(266)], flyers: [hawk(84, 56, 6, 2, 3)] }),
       scr({ pits: [pit(78, 48), pit(200, 60)], flyers: [hawk(46, 58, 5, 2.5)] })
     ], extra: [
@@ -67,6 +70,7 @@
     ] },
     { id: 'cavern', name: 'Glimmer Deep', screens: [
       scr({ haz: [spikes(96), spikes(180), spikes(262)], flyers: [bat(26, 50, 4.5, 2)] }),
+      scr({ haz: [spikes(80, 12), mound(176), spikes(258)] }),
       scr({ pits: [pit(128, 58, 'chasm')], haz: [spikes(72), spikes(250, 14)], flyers: [bat(26, 56, 5, 0.6, 3)] }),
       scr({ solids: [ledge(64, 36, 20), ledge(220, 40, 20)], pits: [pit(132, 52)], haz: [spikes(292)], flyers: [bat(46, 52, 5, 1, 2)] })
     ], extra: [
@@ -75,11 +79,17 @@
     { id: 'castle', name: 'The Magpie Keep', screens: [
       scr({ solids: [ledge(88, 34, 18, 'bench'), ledge(208, 44, 26, 'table')], haz: [haz('candles', 160, 12, 16, 200)],
             spiders: [spider(146, 8, 3.2, 0), spider(280, 8, 3.6, 1.4, 3)] }),
+      scr({ haz: [haz('candles', 92, 12, 16, 200), fence(178), haz('skull', 252, 12, 13, 300)] }),
       scr({ solids: [ledge(72, 30, 22, 'stool'), shelf(122, 46, 46), shelf(188, 44, 70), shelf(250, 58, 94)],
             haz: [haz('skull', 34, 12, 13, 300)], spiders: [spider(112, 6, 3.4, 0.8, 3)],
             flyers: [bat(44, 48, 6, 3, 4)], goal: { x: 292, y: GY - 94 } })
     ] }
   ];
+
+  /* a treat hangs over every hurdle and gap, so a good jump picks it up; they never block or change a move */
+  const TREAT = 100;
+  const treatsOf = (screen) => screen.goal ? [] : screen.haz.map((z) => ({ x: z.x + z.w / 2, y: GY - z.h - 26 }))
+    .concat(screen.pits.map((p) => ({ x: p.x + p.w / 2, y: GY - 42 })));
 
   function journeyScreens(journey) {
     const list = [];
@@ -306,6 +316,14 @@
       if (overlap(h.x - HALF, h.y - hh, HALF * 2, hh, c.x - c.w / 2 + 2, c.y - c.h / 2 + 1, c.w - 4, c.h - 2)) { die(g, c.type); return; }
     }
 
+    treatsOf(s).forEach((t, i) => {
+      const k = g.idx + ':treat' + i;
+      if (g.scored[k] || !overlap(h.x - HALF - 3, h.y - hh - 4, HALF * 2 + 6, hh + 4, t.x - 4, t.y - 4, 8, 8)) return;
+      g.scored[k] = true;
+      g.score += TREAT;
+      g.events.push({ e: 'treat', pts: TREAT, x: t.x, y: t.y });
+    });
+
     // scoring: only new ground, only once, only going forward
     if (h.ground && g.idx >= g.farthest) {
       s.haz.forEach((z, i) => score(g, z.kind + i, h.x - HALF > z.x + z.w, z.pts, z.x + z.w / 2));
@@ -365,6 +383,6 @@
     enter(g, 0, 1);
   }
 
-  const api = { W, H, GY, DT, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, step, enter, creatures, nextJourney, journeyScreens, solidsOf };
+  const api = { W, H, GY, DT, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, step, enter, creatures, treatsOf, nextJourney, journeyScreens, solidsOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);

@@ -146,7 +146,7 @@
     unstash();
     S.init();
     S.sfx('blip');
-    const at = from && saves[skill];
+    const at = from && saves[skill] && Object.assign({}, saves[skill], { idx: spotOf(saves[skill]) });
     g = C.newGame(skill, at ? { journey: at.journey, route: C.journeyScreens(at.journey), idx: at.idx, farthest: at.idx, score: at.score } : undefined);
     keepAwake();
     mode = 'play';
@@ -179,14 +179,19 @@
   /* the farthest land reached on each difficulty can be picked up again */
   function keepPlace(journey, idx, score) {
     const old = saves[g.skill];
-    if (old && (old.journey > journey || (old.journey === journey && old.idx > idx))) return;
-    saves[g.skill] = { journey, idx, score };
+    if (old && (old.journey > journey || (old.journey === journey && spotOf(old) > idx))) return;
+    saves[g.skill] = { journey, idx, score, land: g.route[idx].land.id };
     store.set('saves', saves);
+  }
+  /* older saves held only a screen number, counted before screens were added */
+  function spotOf(at) {
+    const land = at.land || (at.journey > 1 ? { 0: 'village', 1: 'woods', 5: 'fields', 9: 'cavern', 13: 'castle' } : { 0: 'village', 1: 'woods', 4: 'fields', 7: 'cavern', 10: 'castle' })[at.idx];
+    return Math.max(0, C.journeyScreens(at.journey).findIndex((r) => r.land.id === land));
   }
   function showResume() {
     const at = saves[skill], b = $('resumeland');
-    const spot = at && C.journeyScreens(at.journey)[at.idx];
-    b.hidden = !spot || (at.journey === 1 && at.idx === 0);
+    const spot = at && C.journeyScreens(at.journey)[spotOf(at)];
+    b.hidden = !spot || (at.journey === 1 && spotOf(at) === 0);
     if (!b.hidden) b.textContent = 'Carry on: ' + landName(spot.land);
     $('start').textContent = b.hidden ? 'Set out' : 'Start from the beginning';
     $('start').className = b.hidden ? 'primary' : 'plain';
@@ -417,6 +422,7 @@
       if (e.e === 'jump') { S.sfx('jump'); burst(e.x, e.y, 5, '#e8dcc0', 25); }
       else if (e.e === 'leap') { leaps++; store.set('leaps', leaps); S.sfx('leap'); burst(e.x, e.y, 16, '#fff3a8', 50); }
       else if (e.e === 'land') { S.sfx('land'); squash = 1; burst(e.x, e.y, 6, '#d8cbb0', 28); }
+      else if (e.e === 'treat') { S.sfx('treat'); burst(e.x, e.y, 10, '#fff3a8', 40); floats.push({ x: e.x, y: e.y - 4, text: '+' + e.pts, t: 0, color: '#ffe27a' }); }
       else if (e.e === 'points') { S.sfx('points'); floats.push({ x: e.x, y: e.y, text: '+' + e.pts, t: 0, color: '#ffffff' }); }
       else if (e.e === 'die') {
         S.sfx('die');
@@ -675,6 +681,29 @@
     text('Stop here, tap twice!', x, 114, 8, '#fff0c2', 'center');
   }
 
+  /* presents at Christmas, berries the rest of the year */
+  function treats(screen) {
+    C.treatsOf(screen).forEach((t, i) => {
+      if (g.scored[g.idx + ':treat' + i]) return;
+      const y = t.y + Math.sin(time * 3 + i * 1.7) * 1.6;
+      A.halo(ctx, t.x, y, 9, 'rgba(255,240,170,.35)');
+      if (A.xmas) {
+        const c = ['#d0353f', '#2f8a3e', '#3a6fd0'][i % 3];
+        A.box(ctx, t.x - 4.6, y - 3.6, 9.2, 8.2, 1.5, '#2a1526');
+        A.box(ctx, t.x - 3.8, y - 2.8, 7.6, 6.6, 1, c);
+        A.line(ctx, [t.x, y - 2.8, t.x, y + 3.8], '#ffe27a', 1.4);
+        A.line(ctx, [t.x - 3.6, y - 5.6, t.x, y - 3.2, t.x + 3.6, y - 5.6], '#ffe27a', 1.4);
+      } else {
+        A.oval(ctx, t.x + 1.5, y - 4, 3.4, 1.8, '#4f9a3e', -0.5);
+        [[-2.4, 0], [2.4, 0], [0, 2.6]].forEach(([dx, dy]) => {
+          A.circle(ctx, t.x + dx, y + dy, 3.2, '#2a1526');
+          A.circle(ctx, t.x + dx, y + dy, 2.4, '#d0355a');
+          A.circle(ctx, t.x + dx - 0.7, y + dy - 0.8, 0.7, '#ffc0d0');
+        });
+      }
+    });
+  }
+
   function extras(land, screen, dt) {
     // evening draws in the further Thistlefoot travels
     const dusk = g.idx / Math.max(1, g.route.length - 1);
@@ -802,6 +831,7 @@
     }
 
     if (g) {
+      treats(screen);
       for (const c of C.creatures(g)) {
         if (c.type === 'hawk') A.inked(ctx, s, c.x - 14, c.y - 12, 28, 24, (k) => A.hawk(k, c.x, c.y, time));
         else if (c.type === 'bat') A.inked(ctx, s, c.x - 13, c.y - 10, 26, 18, (k) => A.bat(k, c.x, c.y, time));

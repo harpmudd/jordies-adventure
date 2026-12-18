@@ -242,6 +242,7 @@
     rescue: () => run('D5 F#5 A5 D6 - A5 D6 F#6 - E6 F#6 A6', 0.13, 'triangle', 0.24, 0.5),
     respawn: () => run('C5 G5', 0.09, 'sine', 0.18, 0.2),
     low: (t) => tone(sfxBus, 'square', 880, t, 0.08, 0.06),
+    treat: () => run('B5 E6', 0.06, 'sine', 0.14, 0.16),
     step: (t) => noise(sfxBus, t, 0.035, 0.05, 900),
     hawk: (t) => { tone(sfxBus, 'sawtooth', 1500, t, 0.28, 0.035, 0.03, 900); tone(sfxBus, 'sawtooth', 1350, t + 0.3, 0.2, 0.025, 0.02, 1000); },
     bat: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 2600, t + i * 0.07, 0.04, 0.02, 0.004, 3600); },
