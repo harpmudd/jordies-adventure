@@ -95,6 +95,42 @@
     button.choice { padding: 5px 4px; }
     button.primary { margin-top: 6px; padding: 8px; }
   }
+
+  /* ---- tools stay reachable on every screen; options; button size and side ---- */
+  :root { --k: 1; }
+  #tools { z-index: 11; }
+  body:not(.playing) #tools #pause, body.leaving #tools { display: none; }
+  body:not(.playing) #tools { top: auto; bottom: calc(env(safe-area-inset-bottom) + 6px); }
+  #tools .tool { position: relative; font-size: 17px; }
+  #mute.off { text-decoration: none; opacity: .65; }
+  #mute.off::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -2px; border-radius: 2px; background: #ff5a4d; transform: rotate(-38deg); }
+  .options .opt { display: flex; align-items: center; gap: 5px; margin: 6px 0; }
+  .options .opt > span { flex: 0 0 5.6em; font-weight: 700; }
+  .options button { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 7px 2px; border-radius: 9px; border: 2px solid var(--ink); color: var(--cream); background: linear-gradient(#a96d43, #744126); touch-action: manipulation; }
+  .options button.sel { color: var(--ink); background: linear-gradient(#ffe394, #f0b642); }
+  body.desktop .touchonly { display: none; }
+  #hometip { font-size: 12px; }
+  button.primary[hidden] { display: none; }
+  #pad { width: calc(min(54vw, 230px) * var(--k)); height: calc(min(46vw, 190px) * var(--k)); }
+  #b-jump { width: calc(min(30vw, 124px) * var(--k)); height: calc(min(30vw, 124px) * var(--k)); }
+  body.lefty #pad { order: 2; }
+  body.lefty #jumpzone { order: 0; justify-content: flex-start; }
+  @media (orientation: portrait) { .panel { padding-bottom: calc(52px + env(safe-area-inset-bottom)); } }
+  @media (orientation: landscape) {
+    #app { --gutter: calc(min(260px, max(min(132px, 17vw), calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 160vh) / 2))) * var(--k)); }
+    #pad { width: auto; height: min(calc(64vh * var(--k)), 270px); }
+    #b-jump { width: min(calc(var(--gutter) - 16px), 32vh * var(--k), 124px * var(--k)); height: min(calc(var(--gutter) - 16px), 32vh * var(--k), 124px * var(--k)); }
+    body.lefty #pad { order: 2; }
+    body.lefty #jumpzone { order: 0; justify-content: center; }
+    body.lefty.playing #tools { right: auto; left: calc(env(safe-area-inset-left) + 6px); }
+    body:not(.playing) #tools { flex-direction: column; }
+    /* title: logo and scene on the left, menu on the right, so the card no longer hides the picture */
+    #title.show { flex-direction: row; align-items: center; gap: 2vw; padding-right: 58px; }
+    #title .logo { flex: 1; min-width: 0; align-self: flex-start; padding-top: 2vh; }
+    #title .card { margin: auto 0; width: min(48%, 400px); }
+    #title .logo h1 { font-size: clamp(34px, 7vw, 76px); }
+    #title .logo .sub { font-size: clamp(13px, 2.4vw, 24px); }
+  }
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Grandstander:wght@500;800&display=swap">
@@ -214,8 +250,9 @@
 
 <div id="tools">
   <button class="tool" id="pause" aria-label="Pause">&#10074;&#10074;</button>
-  <button class="tool" id="mute" aria-label="Sound on">&#9834;</button>
+  <button class="tool" id="mute" aria-label="Music on">&#9835;</button>
   <button class="tool" id="full" aria-label="Full screen">&#9974;&#xFE0E;</button>
+  <button class="tool" id="exit" aria-label="Leave the game">&#10005;</button>
 </div>
 
 <div class="panel show" id="title">
@@ -227,12 +264,22 @@
   <div class="card">
     <p>The Magpie Baron has carried Clover off to his keep. Cross wood, down and cavern, and bring Clover home.</p>
     <div class="skills">
-      <button class="choice" data-skill="1"><b>Sprout</b><span>no creatures</span></button>
+      <button class="choice" data-skill="1"><b>Sprout</b><span>gentle</span></button>
       <button class="choice" data-skill="2"><b>Rambler</b><span>classic</span></button>
       <button class="choice" data-skill="3"><b>Ranger</b><span>faster</span></button>
       <button class="choice" data-skill="4"><b>Warden</b><span>fierce</span></button>
     </div>
+    <button class="primary" id="resumeland" hidden></button>
     <button class="primary" id="start">Set out</button>
+    <p id="hometip" hidden></p>
+    <details class="options">
+      <summary>Options</summary>
+      <div class="opt"><span>Music</span><button data-set="music" data-v="1">On</button><button data-set="music" data-v="0">Off</button></div>
+      <div class="opt"><span>Sounds</span><button data-set="sfx" data-v="1">On</button><button data-set="sfx" data-v="0">Off</button></div>
+      <div class="opt touchonly"><span>Buttons</span><button data-set="size" data-v="0.85">Small</button><button data-set="size" data-v="1">Medium</button><button data-set="size" data-v="1.15">Big</button></div>
+      <div class="opt touchonly"><span>Jump button</span><button data-set="lefty" data-v="1">Left</button><button data-set="lefty" data-v="0">Right</button></div>
+      <div class="opt"><span>Outfit</span><button data-set="outfit" data-v="0">Moss</button><button data-set="outfit" data-v="1">Berry</button><button data-set="outfit" data-v="2">Sky</button><button data-set="outfit" data-v="3">Sunny</button></div>
+    </details>
     <details>
       <summary>How to play</summary>
       <ul>
@@ -242,6 +289,7 @@
         <li><b>Forward jump:</b> JUMP again a moment later than that.</li>
         <li><b>Duck:</b> under low bats. Keep your feet down when a hawk flies high.</li>
         <li>You cannot steer in mid-air, and one knock costs a life.</li>
+        <li><b>Sprout</b> is the gentle level: no creatures, no tiring, and as many tries as you like.</li>
         <li>Energy drains as you go. Reaching a new land refills it and pays a speed bonus.</li>
         <li>Keyboard: arrows or WASD, Space to jump, P to pause. Gamepads work too.</li>
       </ul>
@@ -256,6 +304,19 @@
 <div class="panel" id="paused"><div class="card"><h2>Paused</h2>
   <button class="primary" id="resume">Keep going</button>
   <button class="plain" id="quit">Quit to title</button>
+    <details class="options">
+      <summary>Options</summary>
+      <div class="opt"><span>Music</span><button data-set="music" data-v="1">On</button><button data-set="music" data-v="0">Off</button></div>
+      <div class="opt"><span>Sounds</span><button data-set="sfx" data-v="1">On</button><button data-set="sfx" data-v="0">Off</button></div>
+      <div class="opt touchonly"><span>Buttons</span><button data-set="size" data-v="0.85">Small</button><button data-set="size" data-v="1">Medium</button><button data-set="size" data-v="1.15">Big</button></div>
+      <div class="opt touchonly"><span>Jump button</span><button data-set="lefty" data-v="1">Left</button><button data-set="lefty" data-v="0">Right</button></div>
+      <div class="opt"><span>Outfit</span><button data-set="outfit" data-v="0">Moss</button><button data-set="outfit" data-v="1">Berry</button><button data-set="outfit" data-v="2">Sky</button><button data-set="outfit" data-v="3">Sunny</button></div>
+    </details>
+</div></div>
+
+<div class="panel" id="bye"><div class="card"><h2>See you soon!</h2>
+  <p>Your place is saved. You can swipe the game away now.</p>
+  <button class="primary" id="stay">Keep playing</button>
 </div></div>
 
 <div class="panel" id="over"><div class="card"><h2>What an adventure!</h2>

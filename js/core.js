@@ -26,7 +26,7 @@
 
   const SKILLS = [
     null,
-    { name: 'Sprout',  creatures: false, speed: 1.0 },
+    { name: 'Sprout',  creatures: false, speed: 1.0, gentle: true },   // no tiring, no last try
     { name: 'Rambler', creatures: true,  speed: 1.0 },
     { name: 'Ranger',  creatures: true,  speed: 1.2 },
     { name: 'Warden',  creatures: true,  speed: 1.4 }
@@ -164,7 +164,7 @@
   function die(g, why) {
     g.state = 'dying';
     g.stateT = 0;
-    g.lives--;
+    if (!SKILLS[g.skill].gentle) g.lives--;
     g.events.push({ e: 'die', why, x: g.hero.x, y: g.hero.y });
   }
 
@@ -215,7 +215,7 @@
     const h = g.hero;
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-    if (++g.tick >= DRAIN_FRAMES) {
+    if (!SKILLS[g.skill].gentle && ++g.tick >= DRAIN_FRAMES) {
       g.tick = 0;
       if (--g.energy <= 0) { g.energy = 0; die(g, 'tired'); return; }
     }

@@ -3,7 +3,7 @@
   'use strict';
   let ac = null, master, musicBus, sfxBus, echo, noiseBuf;
   let song = null, songName = '', step = 0, nextT = 0, timer = null;
-  let muted = false, hurry = false;
+  let held = false, musicOn = true, sfxOn = true, hurry = false;
 
   const NAMES = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
   function freq(n) {
@@ -59,21 +59,21 @@
   const XMAS = !!(root.Art && root.Art.xmas);
 
   function init() {
-    if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+    if (ac) { if (!held && ac.state !== 'running') ac.resume(); return; }
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return;
     if (navigator.audioSession) navigator.audioSession.type = 'playback';   // iOS: play even with the ringer off
     ac = new AC();
     master = ac.createGain();
-    master.gain.value = muted ? 0 : 0.8;
+    master.gain.value = 0.8;
     const comp = ac.createDynamicsCompressor();
     master.connect(comp);
     comp.connect(ac.destination);
     musicBus = ac.createGain();
-    musicBus.gain.value = 0.5;
+    musicBus.gain.value = musicOn ? 0.5 : 0;
     musicBus.connect(master);
     sfxBus = ac.createGain();
-    sfxBus.gain.value = 0.7;
+    sfxBus.gain.value = sfxOn ? 0.7 : 0;
     sfxBus.connect(master);
     echo = ac.createDelay(1);
     echo.delayTime.value = 0.27;
@@ -204,9 +204,10 @@
 
   root.Sound = {
     init, play, stop, sfx,
-    setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.8; },
+    setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.value = on ? 0.5 : 0; },
+    setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.value = on ? 0.7 : 0; },
     setHurry(h) { hurry = h; },
-    suspend() { if (ac) ac.suspend(); },
-    resume() { if (ac) ac.resume(); }
+    suspend() { held = true; if (ac) ac.suspend(); },   // stays quiet through taps until resume()
+    resume() { held = false; if (ac) ac.resume(); }
   };
 })(this);

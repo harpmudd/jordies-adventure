@@ -14,7 +14,17 @@
 
   let scale = 3, g = null, mode = 'title', painted = '', best = store.get('best', 0);
   let table = store.get('table', best ? [{ name: 'Player', score: best, skill: 2 }] : []), entry = null;
-  let skill = store.get('skill', 2), muted = store.get('muted', false);
+  let skill = store.get('skill', 2);
+  const wasMuted = store.get('muted', false);
+  const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
+  let saves = store.get('saves', {}), leftFrom = null, wake = null;
+  const OUTFITS = [
+    {},
+    { tunic: '#c8485a', tunicDark: '#93303f', cap: '#8e2b3e', scarf: '#ffe27a' },
+    { tunic: '#4f8fd0', tunicDark: '#35679d', cap: '#2f5f94', scarf: '#ffffff' },
+    { tunic: '#e6a92f', tunicDark: '#b17c18', cap: '#8a5a22', scarf: '#4f8fd0' }
+  ];
+  let leaps = store.get('leaps', 0);
   let parts = [], floats = [], banner = null, squash = 0, shake = 0, time = 0, lastBeep = 0, deadAt = null;
 
   /* ---------- sizing: portrait stacks the controls under the picture, landscape floats them ---------- */
@@ -129,18 +139,21 @@
     document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('show', p.id === id));
     document.body.classList.toggle('playing', !id);
   }
-  function start() {
+  function start(from) {
     send();
+    unstash();
     S.init();
     S.sfx('blip');
-    g = C.newGame(skill);
+    const at = from && saves[skill];
+    g = C.newGame(skill, at ? { journey: at.journey, route: C.journeyScreens(at.journey), idx: at.idx, farthest: at.idx, score: at.score } : undefined);
+    keepAwake();
     mode = 'play';
     parts = [];
     floats = [];
     painted = '';
     deadAt = null;
     iris = 0;
-    announce(g.route[0].land.name, 'Clover is locked in the Magpie Keep. Head east!');
+    announce(g.route[g.idx].land.name, 'Clover is locked in the Magpie Keep. Head east!');
     show(null);
   }
   function toTitle() {
@@ -151,11 +164,65 @@
     painted = '';
     entry = null;
     showScores();
+    showResume();
     S.setHurry(false);
     S.play('title');
     show('title');
   }
+  /* the farthest land reached on each difficulty can be picked up again */
+  function keepPlace(journey, idx, score) {
+    const old = saves[g.skill];
+    if (old && (old.journey > journey || (old.journey === journey && old.idx > idx))) return;
+    saves[g.skill] = { journey, idx, score };
+    store.set('saves', saves);
+  }
+  function showResume() {
+    const at = saves[skill], b = $('resumeland');
+    const spot = at && C.journeyScreens(at.journey)[at.idx];
+    b.hidden = !spot || (at.journey === 1 && at.idx === 0);
+    if (!b.hidden) b.textContent = 'Carry on: ' + spot.land.name;
+    $('start').textContent = b.hidden ? 'Set out' : 'Start from the beginning';
+    $('start').className = b.hidden ? 'primary' : 'plain';
+  }
+  /* a run that is swiped away mid-game still reaches the score table next time */
+  function stash() { if (g && g.score > 0 && (mode === 'play' || mode === 'paused')) store.set('unsent', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
+  function unstash() { store.set('unsent', null); }
+  function keepAwake() {
+    if (!navigator.wakeLock || wake) return;
+    navigator.wakeLock.request('screen').then((w) => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {});
+  }
+  function leave() {
+    if (document.body.classList.contains('leaving')) return;
+    leftFrom = { mode, panel: (document.querySelector('.panel.show') || {}).id || null };
+    stash();
+    send();
+    if (mode === 'play') mode = 'paused';
+    show('bye');
+    document.body.classList.add('leaving');
+    S.suspend();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (wake) wake.release().catch(() => {});
+    window.close();                 // only works where the phone allows it; otherwise the goodbye card stays
+  }
+  function stay() {
+    document.body.classList.remove('leaving');
+    unstash();
+    if (leftFrom.mode !== 'paused') S.resume();
+    if (leftFrom.mode === 'play') { mode = 'play'; show(null); keepAwake(); } else show(leftFrom.panel);
+  }
+  function applyPrefs() {
+    S.setMusic(!!prefs.music);
+    S.setSfx(!!prefs.sfx);
+    document.documentElement.style.setProperty('--k', prefs.size);
+    document.body.classList.toggle('lefty', !!prefs.lefty);
+    document.querySelectorAll('[data-set]').forEach((b) => b.classList.toggle('sel', +b.dataset.v === +prefs[b.dataset.set]));
+    $('mute').classList.toggle('off', !prefs.music);
+    $('mute').setAttribute('aria-label', prefs.music ? 'Music on' : 'Music off');
+  }
+  function setPref(k, v) { prefs[k] = v; store.set('prefs', prefs); applyPrefs(); }
+
   function togglePause() {
+    if (document.body.classList.contains('leaving')) return;
     if (mode === 'play') { mode = 'paused'; show('paused'); S.suspend(); }
     else if (mode === 'paused') { mode = 'play'; show(null); S.resume(); }
   }
@@ -164,6 +231,7 @@
   /* top ten on this device; one entry per game, placed when the game ends or is quit */
   function record() {
     saveBest();
+    unstash();
     entry = null;
     if (!g || g.score <= 0) return;
     const e = { name: store.get('name', 'Player'), score: g.score, skill: g.skill };
@@ -219,33 +287,32 @@
       skill = +b.dataset.skill;
       store.set('skill', skill);
       markSkill();
+      showResume();
       S.init();
       S.sfx('blip');
     });
   });
   function markSkill() { document.querySelectorAll('[data-skill]').forEach((b) => b.classList.toggle('sel', +b.dataset.skill === skill)); }
-  $('start').addEventListener('click', start);
-  $('again').addEventListener('click', start);
+  $('start').addEventListener('click', () => start(false));
+  $('resumeland').addEventListener('click', () => start(true));
+  $('again').addEventListener('click', () => start(!!saves[skill]));
+  $('exit').addEventListener('click', leave);
+  $('stay').addEventListener('click', stay);
+  document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { S.init(); setPref(b.dataset.set, +b.dataset.v); S.sfx('blip'); }));
   $('menu').addEventListener('click', toTitle);
   $('quit').addEventListener('click', () => { record(); S.resume(); toTitle(); });
   $('resume').addEventListener('click', togglePause);
   $('pause').addEventListener('click', togglePause);
   $('onward').addEventListener('click', () => {
     C.nextJourney(g);
+    keepPlace(g.journey, 0, g.score);
     iris = 0;
     mode = 'play';
     painted = '';
     announce('Journey ' + g.journey, 'The Baron has stolen Clover again. The way is longer now.');
     show(null);
   });
-  function setMute(m) {
-    muted = m;
-    store.set('muted', m);
-    S.setMuted(m);
-    $('mute').classList.toggle('off', m);
-    $('mute').setAttribute('aria-label', m ? 'Sound off' : 'Sound on');
-  }
-  $('mute').addEventListener('click', () => { S.init(); setMute(!muted); });
+  $('mute').addEventListener('click', () => { S.init(); setPref('music', prefs.music ? 0 : 1); });
   const fsEl = document.documentElement;
   if (!fsEl.requestFullscreen) $('full').hidden = true;
   $('full').addEventListener('click', () => {
@@ -253,12 +320,15 @@
     else fsEl.requestFullscreen().catch(() => {});
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) send();
+    if (document.hidden) { stash(); send(); }
     pointers.clear();
     refreshTouch();
     for (const k in keys) keys[k] = false;
     if (document.hidden) { if (mode === 'play') togglePause(); S.suspend(); }
-    else if (mode !== 'paused') S.resume();
+    else if (!document.body.classList.contains('leaving')) {
+      if (mode !== 'paused') S.resume();
+      if (mode === 'play' || mode === 'paused') { unstash(); keepAwake(); }
+    }
   });
   window.addEventListener('pointerdown', () => S.init(), { capture: true });
 
@@ -273,7 +343,7 @@
   function handle(events) {
     for (const e of events) {
       if (e.e === 'jump') { S.sfx('jump'); burst(e.x, e.y, 5, '#e8dcc0', 25); }
-      else if (e.e === 'leap') { S.sfx('leap'); burst(e.x, e.y, 16, '#fff3a8', 50); }
+      else if (e.e === 'leap') { leaps++; store.set('leaps', leaps); S.sfx('leap'); burst(e.x, e.y, 16, '#fff3a8', 50); }
       else if (e.e === 'land') { S.sfx('land'); squash = 1; burst(e.x, e.y, 6, '#d8cbb0', 28); }
       else if (e.e === 'points') { S.sfx('points'); floats.push({ x: e.x, y: e.y, text: '+' + e.pts, t: 0, color: '#ffffff' }); }
       else if (e.e === 'die') {
@@ -282,12 +352,15 @@
         deadAt = { x: e.x, y: Math.min(e.y, H - 4), why: e.why };
         burst(e.x, Math.min(e.y - 10, H - 8), 26, '#ffe9a0', 80, 30);
         const WHY = { tired: 'Time for a rest!', fall: 'Whoops-a-daisy!', hawk: 'Bumped by a hawk!', bat: 'Bumped by a bat!', spider: 'Tickled by a spider!' };
-        announce(WHY[e.why] || 'Oopsy!', g.lives === 1 ? 'One more try left' : g.lives > 0 ? g.lives + ' tries left' : '');
+        announce(WHY[e.why] || 'Oopsy!', C.SKILLS[g.skill].gentle ? 'Have another go!' : g.lives === 1 ? 'One more try left' : g.lives > 0 ? g.lives + ' tries left' : '');
       } else if (e.e === 'newland') {
         S.sfx('newland');
         iris = 0;
         announce(e.name, 'Energy restored  ·  speed bonus ' + e.bonus);
-      } else if (e.e === 'screen') { painted = ''; parts = []; floats = []; }
+      } else if (e.e === 'screen') {
+        painted = ''; parts = []; floats = [];
+        if (g.route[g.idx].first && g.idx === g.farthest) keepPlace(g.journey, g.idx, g.score);
+      }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
       else if (e.e === 'over') {
         mode = 'over';
@@ -393,7 +466,7 @@
       const t = g.stateT;
       if (deadAt.why !== 'fall') {
         const y = deadAt.y - Math.sin(Math.min(1, t) * Math.PI) * 26 + Math.max(0, t - 1) * 30;
-        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, { face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.xmas }));
+        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, Object.assign({ face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.xmas }, OUTFITS[prefs.outfit])));
       }
       for (let i = 0; i < 3; i++) {
         const a = time * 6 + i * 2.1;
@@ -409,7 +482,7 @@
       y -= k * 5;
       if (k > 0.2) pose = 'air';
     }
-    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, { face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, hat: A.xmas }));
+    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, hat: A.xmas }, OUTFITS[prefs.outfit])));
   }
   function heart(x, y, r) {
     ctx.beginPath();
@@ -493,6 +566,33 @@
     }
     plank(W - 94, 4, 62, 17);
     text(String(g.score).padStart(6, '0'), W - 63, 16.3, 10.5, '#ffeeb8', 'center');
+  }
+
+  /* a little trail along the bottom: one dot a screen, gaps between lands */
+  function trail() {
+    const n = g.route.length, gaps = g.route.filter((r, i) => i && r.first).length;
+    let x = W / 2 - (n * 7 + gaps * 6) / 2 + 3.5;
+    g.route.forEach((r, i) => {
+      if (i && r.first) x += 6;
+      const here = i === g.idx;
+      A.circle(ctx, x, H - 6, here ? 3.4 : 2.3, '#2a1526');
+      A.circle(ctx, x, H - 6, here ? 2.4 : 1.4, here ? '#ffd25e' : i <= g.farthest ? '#f4e6c4' : '#8a7788');
+      x += 7;
+    });
+  }
+  /* until a few leaps have been made: show where to stand and tap twice */
+  function hint(screen) {
+    if (leaps >= 3 || g.state !== 'play' || g.idx !== g.route.findIndex((r) => r.screen.pits.length)) return;
+    const p = screen.pits[0], x = p.x - 16;
+    if (g.hero.x >= p.x) return;
+    [0, 1].forEach((i) => {
+      const on = Math.floor(time * 3) % 4 === i * 2 ? 1.2 : 0;
+      const cx = x - 8 + i * 16;
+      A.circle(ctx, cx, 96 - on, 7 + on, '#2a1526');
+      A.circle(ctx, cx, 96 - on, 5.6 + on, on ? '#ff8a63' : '#d0454a');
+      A.line(ctx, [cx - 3, 97.5 - on, cx, 93.5 - on, cx + 3, 97.5 - on], '#fff3d0', 1.6);
+    });
+    text('Stop here, tap twice!', x, 114, 8, '#fff0c2', 'center');
   }
 
   function ribbon(title, sub, a, t) {
@@ -588,7 +688,7 @@
       drawHero();
     } else {                          // title backdrop: Thistlefoot sets out, the Baron hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
-      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, { face: 1, t: time, pose: 'idle', hat: A.xmas }));
+      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])));
       const mx = 252 + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
       A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.magpie(k, mx, my, time, 1.05, { flap: true }));
     }
@@ -609,8 +709,10 @@
     A.foreground(ctx, land.id, time);
 
     if (g) {
+      hint(screen);
       drawIris(dt);
       hud();
+      trail();
       if (banner && mode !== 'over' && mode !== 'won') {
         banner.t += dt;
         const a = Math.min(1, banner.t * 5, (2.6 - banner.t) * 2);
@@ -725,12 +827,23 @@
 
   // ?touch shows the on-screen controls on a computer too
   document.body.classList.toggle('desktop', matchMedia('(hover: hover) and (pointer: fine)').matches && !location.search.includes('touch'));
-  setMute(muted);
+  applyPrefs();
   markSkill();
+  const lost = store.get('unsent', null);
+  if (lost) {
+    unstash();
+    table = table.concat(lost).sort((a, b) => b.score - a.score).slice(0, 10);
+    store.set('table', table);
+    shared(lost);
+  }
+  if (!document.body.classList.contains('desktop') && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !navigator.standalone) {
+    $('hometip').hidden = false;
+    $('hometip').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'For full screen: tap Share, then Add to Home Screen.' : 'For full screen: open the browser menu, then Add to Home screen.';
+  }
   resize();
   toTitle();
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   // used by the automated browser check
-  window.__game = () => ({ g, mode });
+  window.__game = () => ({ g, mode, prefs, saves });
 })();
