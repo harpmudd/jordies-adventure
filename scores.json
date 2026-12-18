@@ -1,6 +1,12 @@
 [
  {
   "name": "Mike",
+  "score": 24900,
+  "skill": 2,
+  "date": "2026-12-18"
+ },
+ {
+  "name": "Mike",
   "score": 8900,
   "skill": 2,
   "date": "2026-12-18"
