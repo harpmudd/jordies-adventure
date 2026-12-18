@@ -333,6 +333,20 @@
   window.addEventListener('pointerdown', () => S.init(), { capture: true });
 
   /* ---------- effects ---------- */
+  /* footsteps, and a call from each creature as it arrives */
+  let nextStep = 0, cackle = 3, heard = [];
+  function voices(dt) {
+    const h = g.hero;
+    if (g.state !== 'play') return;
+    if (h.ground && Math.abs(h.vx) > 1 && time > nextStep) { nextStep = time + 0.2; S.sfx('step'); }
+    C.creatures(g).forEach((c, i) => {
+      const near = c.type === 'spider' ? c.y > 80 : c.x < W - 8 && c.x > 0;
+      if (near && !heard[i]) S.sfx(c.type);
+      heard[i] = near;
+    });
+    if (g.route[g.idx].screen.goal && (cackle -= dt) <= 0) { cackle = 5 + Math.random() * 3; S.sfx('magpie'); }
+  }
+
   function announce(title, sub) { banner = { title, sub, t: 0 }; }
   function burst(x, y, n, color, speed, up) {
     for (let i = 0; i < n; i++) {
@@ -358,7 +372,7 @@
         iris = 0;
         announce(e.name, 'Energy restored  ·  speed bonus ' + e.bonus);
       } else if (e.e === 'screen') {
-        painted = ''; parts = []; floats = [];
+        painted = ''; parts = []; floats = []; heard = []; cackle = 1.2;
         if (g.route[g.idx].first && g.idx === g.farthest) keepPlace(g.journey, g.idx, g.score);
       }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
@@ -377,6 +391,8 @@
       } else if (e.e === 'rescue') {
         S.stop();
         S.sfx('rescue');
+        setTimeout(() => S.sfx('giggle'), 1700);
+        setTimeout(() => S.sfx('magpie'), 700);
         const q = g.route[g.idx].screen.goal;
         burst(q.x + 8, q.y - 20, 30, '#ffd25a', 70, 30);
         burst(q.x + 8, q.y - 20, 18, A.xmas ? '#ffffff' : '#ff9bb8', 55, 30);
@@ -813,6 +829,7 @@
       if (g && mode === 'play') {
         const low = g.energy <= 3 && g.state === 'play';
         S.setHurry(low);
+        voices(dt);
         if (low && time - lastBeep > 0.8) { lastBeep = time; S.sfx('low'); }
         if (g.state === 'play') S.play(g.route[g.idx].land.id);
         else if (g.state === 'dying') S.stop();
@@ -821,6 +838,8 @@
       acc = 0;
       readInput();
     }
+    const scene = g ? g.route[g.idx] : C.journeyScreens(1)[0];
+    S.ambience(scene.land.id, scene.screen.pits.some((p) => p.kind === 'stream'));
     draw(mode === 'paused' ? 0 : dt);
     requestAnimationFrame(frame);
   }

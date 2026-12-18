@@ -54,6 +54,15 @@
           'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  E5 F#5 G5 E5 F#5:3 E5  D5:2 C#5:2 D5:4 ' +
           'E5:3 F#5 G5:2 E5:2  F#5:3 G5 A5:2 E5:2  F#5 Ab5 A5:2 B5 C#6 D6:2  C#6:2 B5:2 A5:4 ' +
           'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  B5 B5 B5 B5 A5:3 G5  F#5:2 E5:2 D5:4' };
+  /* a second half for each land, so the tunes wear well */
+  const MORE = {
+    village: ['C D Bm Em C G A D', 'E5:2 G5 C6:2 B5  A5:3 F#5:2 D5  D5:2 F#5 B5:2 A5  G5:4 -:2  E5:2 C5 E5:2 G5  B5:2 G5 D5:3  C#5:2 E5 A5:2 G5  F#5:2 E5 D5:2 -'],
+    woods: ['F C Dm Am Bb F C Dm', 'A5:2 F5 A5 C6:4  G5:2 E5 G5 C5:4  F5:2 D5 F5 A5:2 D6:2  C6:2 A5 E5 A5:4  Bb5:2 F5 D5 F5:2 Bb5:2  A5 G5 F5 A5 C6:4  G5 E5 C5 E5 G5:2 Bb5:2  A5:2 F5:2 D5:4'],
+    fields: ['Bb F C F Dm Bb C F', 'D5 F5 Bb5:2 D6:2 C6 Bb5  C6:2 A5 F5 C5:4  E5 G5 C6:2 B5 C6 D6:2  C6:2 A5:2 F5:4  F5:2 A5 D6 F6:2 D6:2  D6 C6 Bb5 A5 Bb5:4  G5:2 E5 G5 C6:2 Bb5:2  A5:2 F5:2 F5:4'],
+    cavern: ['F C Dm Am F Dm E Am', 'A5:4 C6:2 F5:2  G5:6 E5:2  F5:2 A5:2 D6:4  C6:2 B5:2 A5:4  C6:4 A5:2 F5:2  D5:2 F5:2 A5:4  Ab5:2 B5:2 E6:4  A5:6 -:2'],
+    castle: ['Eb Bb Ab Eb Fm Cm G Cm', 'Eb5 Eb5 G5 Bb5 Eb6:2 Bb5:2  D6 Bb5 F5 D5 F5:4  C6 Ab5 Eb5 C5 Eb5:2 Ab5:2  G5 Bb5 Eb6 G6:2 Eb6 Bb5:2  F5:2 Ab5 C6 F6:4  Eb6 C6 G5 Eb5 G5:4  D5 G5 B5 D6 G6:2 F6:2  Eb6:2 C6:2 C6:4']
+  };
+  Object.entries(MORE).forEach(([k, v]) => { SONGS[k].chords += ' ' + v[0]; SONGS[k].tune += '  ' + v[1]; });
   Object.values(SONGS).forEach((s) => { s.notes = melody(s.tune); s.prog = s.chords.split(/\s+/); });
   /* from the 1st of December through Christmas Day sleigh bells ride along with the music (not in the cavern) */
   const XMAS = !!(root.Art && root.Art.xmas);
@@ -85,6 +94,7 @@
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    makeWind();
     ac.resume();
     timer = setInterval(schedule, 40);
     if (songName) { const n = songName; songName = ''; play(n); }
@@ -132,18 +142,52 @@
       tone(echo, 'sine', f, t, d + 0.3, 0.11);
     },
     reed(f, t, d) {
-      tone(musicBus, 'square', f, t, d * 0.9, 0.07, 0.02);
+      tone(musicBus, 'square', f, t, d * 0.9, 0.035, 0.03);
       tone(musicBus, 'triangle', f * 1.004, t, d * 0.9, 0.12, 0.02);
       tone(echo, 'triangle', f, t, d * 0.6, 0.05);
     },
     harpsi(f, t, d) {
-      tone(musicBus, 'sawtooth', f, t, Math.min(d, 0.45), 0.08, 0.004);
-      tone(musicBus, 'square', f * 2, t, 0.14, 0.035, 0.004);
+      tone(musicBus, 'sawtooth', f, t, Math.min(d, 0.45), 0.05, 0.008);
+      tone(musicBus, 'square', f * 2, t, 0.14, 0.018, 0.006);
       tone(echo, 'triangle', f, t, d * 0.7, 0.06);
     }
   };
 
+  /* quiet sounds of each place, scattered at random; they follow the Sounds switch */
+  let amb = '', water = false, nextAmb = 0, wind = null;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function chirp(t, f, n, gap) { for (let i = 0; i < n; i++) tone(sfxBus, 'sine', f * rnd(0.95, 1.1), t + i * gap, 0.07, 0.025, 0.01, f * rnd(1.25, 1.6)); }
+  const AMB = {
+    village: (t) => { chirp(t, rnd(2000, 2800), 2 + (Math.random() * 2 | 0), 0.11); return rnd(2.5, 5); },
+    woods: (t) => {
+      if (Math.random() < 0.2) { tone(sfxBus, 'sine', 392, t, 0.3, 0.04, 0.05, 370); tone(sfxBus, 'sine', 330, t + 0.42, 0.45, 0.045, 0.05, 311); }   // an owl
+      else chirp(t, rnd(2200, 3400), 3, 0.09);
+      return rnd(1.8, 4);
+    },
+    fields: (t) => { if (Math.random() < 0.4) chirp(t, rnd(2600, 3600), 5, 0.07); return rnd(2, 4.5); },
+    cavern: (t) => { const f = rnd(900, 1500); tone(sfxBus, 'sine', f, t, 0.09, 0.07, 0.004, f * 1.9); tone(echo, 'sine', f * 1.9, t + 0.05, 0.1, 0.05); return rnd(0.8, 2.6); },
+    castle: (t) => { for (let i = 0; i < 3; i++) noise(sfxBus, t + rnd(0, 0.25), 0.015, rnd(0.02, 0.06), 2500); return rnd(0.15, 0.6); }
+  };
+  function atmosphere() {
+    if (!ac) return;
+    const t = ac.currentTime;
+    if (wind) wind.gain.setTargetAtTime(sfxOn && amb === 'fields' ? 0.05 : sfxOn && water ? 0.07 : 0, t, 0.4);
+    if (wind) wind.filter.frequency.setTargetAtTime(water ? 1400 : 320 + Math.sin(t * 0.7) * 140, t, 0.3);
+    if (!AMB[amb] || !sfxOn || t < nextAmb) return;
+    nextAmb = t + AMB[amb](t + 0.02);
+  }
+  function makeWind() {
+    const src = ac.createBufferSource(), filter = ac.createBiquadFilter(), gain = ac.createGain();
+    src.buffer = noiseBuf; src.loop = true;
+    filter.type = 'bandpass'; filter.frequency.value = 400; filter.Q.value = 0.7;
+    gain.gain.value = 0;
+    src.connect(filter); filter.connect(gain); gain.connect(master);
+    src.start();
+    wind = { gain: gain.gain, filter };
+  }
+
   function schedule() {
+    atmosphere();
     if (!ac || !song) return;
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.06;
     const eighth = 60 / (song.bpm * (hurry ? 1.22 : 1)) / 2;
@@ -198,12 +242,19 @@
     rescue: () => run('D5 F#5 A5 D6 - A5 D6 F#6 - E6 F#6 A6', 0.13, 'triangle', 0.24, 0.5),
     respawn: () => run('C5 G5', 0.09, 'sine', 0.18, 0.2),
     low: (t) => tone(sfxBus, 'square', 880, t, 0.08, 0.06),
+    step: (t) => noise(sfxBus, t, 0.035, 0.05, 900),
+    hawk: (t) => { tone(sfxBus, 'sawtooth', 1500, t, 0.28, 0.035, 0.03, 900); tone(sfxBus, 'sawtooth', 1350, t + 0.3, 0.2, 0.025, 0.02, 1000); },
+    bat: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 2600, t + i * 0.07, 0.04, 0.02, 0.004, 3600); },
+    spider: (t) => { tone(sfxBus, 'sine', 620, t, 0.14, 0.09, 0.01, 280); tone(sfxBus, 'sine', 300, t + 0.14, 0.18, 0.06, 0.01, 520); },
+    magpie: (t) => { for (let i = 0; i < 6; i++) { tone(sfxBus, 'square', i % 2 ? 640 : 760, t + i * 0.085, 0.06, 0.045, 0.006, 480); noise(sfxBus, t + i * 0.085, 0.05, 0.035, 2500); } },
+    giggle: (t) => { for (let i = 0; i < 5; i++) tone(sfxBus, 'triangle', 880 + (i % 2) * 180 + i * 30, t + i * 0.1, 0.08, 0.09, 0.008, 1250 + i * 40); },
     blip: (t) => tone(sfxBus, 'triangle', 660, t, 0.08, 0.15, 0.004, 990)
   };
   function sfx(name) { if (ac && SFX[name]) SFX[name](ac.currentTime + 0.005); }
 
   root.Sound = {
     init, play, stop, sfx,
+    ambience(name, stream) { amb = name; water = !!stream; },
     setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.value = on ? 0.5 : 0; },
     setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.value = on ? 0.7 : 0; },
     setHurry(h) { hurry = h; },
