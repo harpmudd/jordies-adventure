@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>icon</title>
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../js/core.js"></script>
+<script src="../js/art.js"></script>
+<script>
+/* The home-screen icon, drawn with the game's own art: Jordie's face, close up, on a warm evening sky.
+   tools/make_icons.py opens this page in headless Chrome at ?n=180 and ?n=512&xmas=0 and saves the picture. */
+(function () {
+  const n = +(/[?&]n=(\d+)/.exec(location.search) || [0, 512])[1];
+  const cv = document.getElementById('c');
+  cv.width = cv.height = n;
+  cv.style.width = cv.style.height = n + 'px';
+  const c = cv.getContext('2d'), A = Art;
+  const k = n / 512;
+  c.scale(k, k);
+  // sky: deep blue at the top, warm peach low down, a soft glow behind his head
+  const g = c.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#34508e');
+  g.addColorStop(0.45, '#8a72b0');
+  g.addColorStop(0.75, '#f3a587');
+  g.addColorStop(1, '#ffd89a');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 512, 512);
+  const h = c.createRadialGradient(256, 240, 20, 256, 240, 260);
+  h.addColorStop(0, 'rgba(255,240,200,.85)');
+  h.addColorStop(1, 'rgba(255,240,200,0)');
+  c.fillStyle = h;
+  c.fillRect(0, 0, 512, 512);
+  [[60, 64, 4], [440, 58, 3.5], [470, 150, 3], [44, 170, 3]].forEach(([x, y, r]) => A.circle(c, x, y, r, 'rgba(255,250,230,.9)'));
+  // rolling green hills along the bottom
+  c.beginPath(); c.moveTo(0, 512); c.lineTo(0, 420); c.quadraticCurveTo(140, 370, 280, 410); c.quadraticCurveTo(420, 450, 512, 392); c.lineTo(512, 512); c.closePath();
+  c.fillStyle = '#6f9a4a'; c.fill();
+  c.beginPath(); c.moveTo(0, 512); c.lineTo(0, 466); c.quadraticCurveTo(200, 436, 512, 474); c.lineTo(512, 512); c.closePath();
+  c.fillStyle = '#4f7f38'; c.fill();
+  // Jordie, head and shoulders: the world-unit drawing scaled up, with the game's ink outline
+  const s = +(/[?&]s=([\d.]+)/.exec(location.search) || [0, 21])[1];      // pixels (of 512) per world unit
+  const fx = 256 / s - 1.8, fy = 512 / s + 11;                            // where his feet would be, in world units
+  c.save();
+  c.scale(s, s);
+  A.inked(c, s * k, fx - 24, fy - 48, 48, 54, (q) => A.folk(q, fx, fy, { face: 1, t: 0.55, pose: 'idle', wave: true }), { width: 0.5, rim: 'rgba(255,250,232,.95)', rimWidth: 0.45 });
+  c.restore();
+  document.title = 'ready';
+})();
+</script>
+</body></html>

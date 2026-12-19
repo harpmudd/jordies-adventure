@@ -639,7 +639,7 @@
         sparkle(g.hero.x, g.hero.y - 30, 6, ['#ffd25e', '#8fe05f', '#7ac8ff'], 50, 30);
         praise();
       }
-      else if (e.e === 'bump') { S.sfx('land'); shake = 0.4; burst(e.x, Math.min(e.y - 12, H - 8), 14, '#ffe9a0', 60, 20); floats.push({ x: e.x, y: e.y - 40, text: 'Boing!', t: 0, color: '#ffffff', big: true }); }
+      else if (e.e === 'bump') { S.sfx('bump'); shake = 0.4; burst(e.x, Math.min(e.y - 12, H - 8), 14, '#ffe9a0', 60, 20); floats.push({ x: e.x, y: e.y - 40, text: 'Boing!', t: 0, color: '#ffffff', big: true }); }
       else if (e.e === 'done') {
         S.sfx('newland');
         announce('Well done!', '');
