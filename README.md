@@ -22,19 +22,17 @@ computer. For full screen on a phone, add it to your home screen:
 Cross each screen from left to right. Jump the fences, mounds, brambles, spikes
 and gaps, duck under low bats, and keep your feet down when a hawk flies high.
 
-- **Hop:** jump while standing still.
-- **Running jump:** jump while running. Lower and shorter than a leap.
-- **Leap:** jump, then jump again. This clears wide gaps.
+- **Jump:** standing still you go straight up; running, you hop forward.
+- **Big leap:** jump again while you are in the air, at any moment.
 - You cannot steer in mid-air, and one knock costs a try. You start with five.
 - Energy drains as you go. Reaching a new land refills it and pays a bonus.
 - Treats hang over hurdles and gaps. Jump through them for extra points.
 
 | Level | What it's like |
 |---|---|
-| Sprout | Gentle: no creatures, no tiring, and as many tries as you like |
-| Rambler | The classic game |
-| Ranger | Faster creatures |
-| Warden | Faster still |
+| Easy | Creatures move slowly |
+| Medium | Quicker creatures, and more of them on some screens |
+| Hard | Quicker still |
 
 ### Controls
 

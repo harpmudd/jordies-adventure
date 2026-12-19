@@ -71,7 +71,7 @@
   h1 small { display: block; font-size: .55em; color: #b9e8a8; margin-top: 4px; }
   h2 { font-family: Georgia, serif; color: #ffe29a; font-size: 28px; margin-bottom: 8px; }
   p { font-size: 14px; line-height: 1.45; margin: 9px 0; color: #e6dcf5; }
-  .skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 4px; }
+  .skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; }
   button.choice, button.primary, button.plain { font: inherit; color: #fff; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); padding: 9px 4px; touch-action: manipulation; }
   button.choice b { display: block; font-size: 14px; }
   button.choice span { font-size: 11px; opacity: .75; }
@@ -129,7 +129,7 @@
     #title.show { flex-direction: row; align-items: center; gap: 2vw; padding-right: 58px; }
     #title .logo { flex: 1; min-width: 0; align-self: flex-start; padding-top: 2vh; }
     #title.show .card { margin: auto 0; width: min(48%, 400px); }
-    .skills { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .skills { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
     #title button.choice { padding-left: 1px; padding-right: 1px; }
     #title button.choice b { font-size: clamp(11px, 1.9vw, 14px); }
     #title .logo h1 { font-size: clamp(34px, 7vw, 76px); }
@@ -269,10 +269,9 @@
   <div class="card">
     <p data-story="intro"></p>
     <div class="skills">
-      <button class="choice" data-skill="1"><b>Sprout</b><span>gentle</span></button>
-      <button class="choice" data-skill="2"><b>Rambler</b><span>classic</span></button>
-      <button class="choice" data-skill="3"><b>Ranger</b><span>faster</span></button>
-      <button class="choice" data-skill="4"><b>Warden</b><span>fierce</span></button>
+      <button class="choice" data-skill="2"><b>Easy</b><span>slow creatures</span></button>
+      <button class="choice" data-skill="3"><b>Medium</b><span>quicker</span></button>
+      <button class="choice" data-skill="4"><b>Hard</b><span>quickest</span></button>
     </div>
     <button class="primary" id="resumeland" hidden></button>
     <button class="primary" id="start">Set out</button>
@@ -288,14 +287,11 @@
     <details>
       <summary>How to play</summary>
       <ul>
-        <li><b>Hop:</b> JUMP while standing still.</li>
-        <li><b>Running jump:</b> JUMP while running. Lower and shorter than a leap.</li>
-        <li><b>Leap:</b> JUMP, then JUMP again just as you land. This clears wide gaps.</li>
-        <li><b>Forward jump:</b> JUMP again a moment later than that.</li>
+        <li><b>Jump:</b> tap JUMP. Standing still you go straight up; running, you hop forward.</li>
+        <li><b>Big leap:</b> tap JUMP again while you are in the air. Any moment will do.</li>
         <li><b>Duck:</b> under low bats. Keep your feet down when a hawk flies high.</li>
-        <li>You cannot steer in mid-air, and one knock costs a life.</li>
+        <li>You cannot steer in mid-air, and one knock costs a try.</li>
         <li><b>Treats</b> hang over hurdles and gaps. Jump through them for extra points.</li>
-        <li><b>Sprout</b> is the gentle level: no creatures, no tiring, and as many tries as you like.</li>
         <li>Energy drains as you go. Reaching a new land refills it and pays a speed bonus.</li>
         <li>Keyboard: arrows or WASD, Space to jump, P to pause. Gamepads work too.</li>
       </ul>

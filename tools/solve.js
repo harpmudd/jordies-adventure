@@ -3,7 +3,7 @@
 const C = require('../js/core.js');
 
 const ACTIONS = [];
-const press = (name, o, frames, jump) => ACTIONS.push({ name, o, frames, jump });
+const press = (name, o, frames, jump, again) => ACTIONS.push({ name, o, frames, jump, again });   // again: frame of the second tap
 press('right', { right: true }, 4);
 press('right+', { right: true }, 12);
 press('left', { left: true }, 6);
@@ -14,6 +14,9 @@ press('duck', { down: true }, 12);
 press('jumpR', { right: true }, 2, true);
 press('jump', {}, 2, true);
 press('jumpL', { left: true }, 2, true);
+for (const [n, o] of [['R', { right: true }], ['', {}], ['L', { left: true }]]) {
+  for (const again of [6, 18, 30]) press('double' + n + again, o, 2, true, again);
+}
 
 const clone = (g) => Object.assign({}, g, { hero: Object.assign({}, g.hero), scored: Object.assign({}, g.scored), events: [] });
 
@@ -33,21 +36,21 @@ function solve(skill, journey, idx) {
     for (const a of ACTIONS) {
       const c = clone(g);
       let ok = true;
-      for (let f = 0; f < a.frames; f++) {
-        C.step(c, Object.assign({ jumpPressed: a.jump && f === 0 }, a.o));
+      let t = 0;
+      for (let f = 0; f < a.frames; f++, t++) {
+        C.step(c, Object.assign({ jumpPressed: a.jump && (t === 0 || t === a.again) }, a.o));
         if (c.state === 'rescue' || c.idx > idx) return { ok: true, t: c.t.toFixed(1), n };
         if (c.state !== 'play' || c.idx !== idx) { ok = false; break; }
       }
       // nothing can be steered in mid-air, so play each jump or fall through to the landing
-      for (let f = 0; ok && !c.hero.ground && f < 200; f++) {
-        C.step(c, { jumpPressed: false });
+      for (let f = 0; ok && !c.hero.ground && f < 200; f++, t++) {
+        C.step(c, { jumpPressed: a.jump && t === a.again });
         if (c.state === 'rescue' || c.idx > idx) return { ok: true, t: c.t.toFixed(1), n };
         if (c.state !== 'play' || c.idx !== idx) ok = false;
       }
       if (!ok || c.screenT > 45) continue;
       const h = c.hero;
-      const key = [h.x >> 1, h.y >> 1, h.ground ? 1 : 0, h.face, h.jump, h.k >> 1, h.queued ? 1 : 0, h.last,
-        Math.min(h.since >> 2, 20), h.ran <= 11 ? 1 : 0, moving ? phase(c, sc, skill, journey) : 0].join();
+      const key = [h.x >> 1, h.y >> 1, h.ground ? 1 : 0, h.face, h.jump, h.k >> 1, h.boosted ? 1 : 0, h.ran <= 11 ? 1 : 0, moving ? phase(c, sc, skill, journey) : 0].join();
       if (seen.has(key)) continue;
       seen.add(key);
       queue.push(c);
@@ -91,7 +94,7 @@ function value(g) {
 
 let failed = 0;
 const JOURNEYS = process.argv[2] ? [+process.argv[2]] : [1, 2, 3];
-const LEVELS = process.argv[3] ? [+process.argv[3]] : [1, 2, 3, 4];
+const LEVELS = process.argv[3] ? [+process.argv[3]] : [2, 3, 4];
 const ONLY = process.argv[4] !== undefined ? +process.argv[4] : null;
 for (const journey of JOURNEYS) {
   for (const skill of LEVELS) {

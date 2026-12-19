@@ -14,9 +14,9 @@
     set(k, v) { try { localStorage.setItem('thistle.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
   };
 
-  let scale = 3, g = null, mode = 'title', painted = '', best = store.get('best', 0);
-  let table = store.get('table', best ? [{ name: 'Player', score: best, skill: 2 }] : []), entry = null;
-  let skill = store.get('skill', 2);
+  let scale = 3, g = null, mode = 'title', painted = '', best = store.get('best2', 0);
+  let table = store.get('table2', best ? [{ name: 'Player', score: best, skill: 2 }] : []), entry = null;
+  let skill = Math.max(2, store.get('skill', 2));
   const wasMuted = store.get('muted', false);
   const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
   let saves = store.get('saves', {}), leftFrom = null, wake = null;
@@ -197,8 +197,8 @@
     $('start').className = b.hidden ? 'primary' : 'plain';
   }
   /* a run that is swiped away mid-game still reaches the score table next time */
-  function stash() { if (g && g.score > 0 && (mode === 'play' || mode === 'paused')) store.set('unsent', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
-  function unstash() { store.set('unsent', null); }
+  function stash() { if (g && g.score > 0 && (mode === 'play' || mode === 'paused')) store.set('unsent2', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
+  function unstash() { store.set('unsent2', null); }
   function keepAwake() {
     if (!navigator.wakeLock || wake) return;
     navigator.wakeLock.request('screen').then((w) => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {});
@@ -239,7 +239,7 @@
     if (mode === 'play') { mode = 'paused'; show('paused'); S.suspend(); }
     else if (mode === 'paused') { mode = 'play'; show(null); S.resume(); }
   }
-  function saveBest() { if (g && g.score > best) { best = g.score; store.set('best', best); return true; } return false; }
+  function saveBest() { if (g && g.score > best) { best = g.score; store.set('best2', best); return true; } return false; }
 
   /* top ten on this device; one entry per game, placed when the game ends or is quit */
   function record() {
@@ -253,7 +253,7 @@
     if (!next.includes(e)) return;
     table = next;
     entry = e;
-    store.set('table', table);
+    store.set('table2', table);
   }
   /* shared family table: set SHARED to the relay's /scores address to switch it on (see server/) */
   const SHARED = 'https://jordies-adventure-scores.harpmudd.workers.dev/scores';
@@ -291,7 +291,7 @@
     store.set('name', name);
     if (!entry) return;
     entry.name = name;
-    store.set('table', table);
+    store.set('table2', table);
     showScores();
   });
 
@@ -430,7 +430,7 @@
         deadAt = { x: e.x, y: Math.min(e.y, H - 4), why: e.why };
         burst(e.x, Math.min(e.y - 10, H - 8), 26, '#ffe9a0', 80, 30);
         const WHY = { tired: 'Time for a rest!', fall: 'Whoops-a-daisy!', hawk: 'Bumped by a hawk!', bat: 'Bumped by a bat!', spider: 'Tickled by a spider!' };
-        announce(WHY[e.why] || 'Oopsy!', C.SKILLS[g.skill].gentle ? 'Have another go!' : g.lives === 1 ? 'One more try left' : g.lives > 0 ? g.lives + ' tries left' : '');
+        announce(WHY[e.why] || 'Oopsy!', g.lives === 1 ? 'One more try left' : g.lives > 0 ? g.lives + ' tries left' : '');
       } else if (e.e === 'newland') {
         S.sfx('newland');
         iris = 0;
@@ -678,7 +678,7 @@
       A.circle(ctx, cx, 96 - on, 5.6 + on, on ? '#ff8a63' : '#d0454a');
       A.line(ctx, [cx - 3, 97.5 - on, cx, 93.5 - on, cx + 3, 97.5 - on], '#fff3d0', 1.6);
     });
-    text('Stop here, tap twice!', x, 114, 8, '#fff0c2', 'center');
+    text('Tap jump twice!', x, 114, 8, '#fff0c2', 'center');
   }
 
   /* presents at Christmas, berries the rest of the year */
@@ -1003,11 +1003,11 @@
   document.querySelector('.logo h1').dataset.text = Story.title;
   applyPrefs();
   markSkill();
-  const lost = store.get('unsent', null);
+  const lost = store.get('unsent2', null);
   if (lost) {
     unstash();
     table = table.concat(lost).sort((a, b) => b.score - a.score).slice(0, 10);
-    store.set('table', table);
+    store.set('table2', table);
     shared(lost);
   }
   if (!document.body.classList.contains('desktop') && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !navigator.standalone) {

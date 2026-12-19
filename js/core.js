@@ -17,19 +17,16 @@
     leap:  { hold: 2, dx: 2, rise: [0, 5, 10, 15, 19, 23, 27, 30, 33, 36, 38, 40, 41, 42, 41, 40, 38, 36, 33, 30, 27, 23, 19, 15, 10, 5, 0, 0] }
   };
   const FALL = 2.5 * S;                      // per frame, once past the end of an arc or off an edge
-  // frames after landing: [leap from, leap to, short forward jump up to]
-  const AFTER = { hop: [0, 12, 59], small: [0, 11, 75], leap: [0, 11, 62] };
-  // a second press is remembered once a jump has this many frames or fewer left
-  const EARLY = { hop: 31, small: 18, leap: 18 };
+  const BUFFER = 8;                          // a press this soon before landing still counts
   const RAN = 11;                            // frames after letting go that still count as running
   const ENERGY = 15, DRAIN_FRAMES = 150;     // one unit every two and a half seconds
 
   const SKILLS = [
     null,
-    { name: 'Sprout',  creatures: false, speed: 1.0, gentle: true },   // no tiring, no last try
-    { name: 'Rambler', creatures: true,  speed: 1.0 },
-    { name: 'Ranger',  creatures: true,  speed: 1.2 },
-    { name: 'Warden',  creatures: true,  speed: 1.4 }
+    null,                                    // 1 was a no-creature level, now retired; the numbers below stay put
+    { name: 'Easy',   creatures: true, speed: 1.0 },
+    { name: 'Medium', creatures: true, speed: 1.2 },
+    { name: 'Hard',   creatures: true, speed: 1.4 }
   ];
 
   /* ---------- screen building blocks ---------- */
@@ -114,7 +111,7 @@
   }
 
   function newHero(x, y) {
-    return { x, y, vx: 0, vy: 0, face: 1, ground: true, duck: false, jump: null, k: 0, y0: y, last: null, since: 999, ran: 999, queued: false, walkT: 0 };
+    return { x, y, vx: 0, vy: 0, face: 1, ground: true, duck: false, jump: null, k: 0, y0: y, ran: 999, boosted: false, buffer: 0, walkT: 0 };
   }
 
   function newGame(skill, opts) {
@@ -174,7 +171,7 @@
   function die(g, why) {
     g.state = 'dying';
     g.stateT = 0;
-    if (!SKILLS[g.skill].gentle) g.lives--;
+    g.lives--;
     g.events.push({ e: 'die', why, x: g.hero.x, y: g.hero.y });
   }
 
@@ -185,17 +182,17 @@
     h.y0 = h.y;
     h.ground = false;
     h.duck = false;
-    h.queued = false;
-    h.last = null;
+    h.buffer = 0;
     g.events.push({ e: kind === 'leap' ? 'leap' : 'jump', x: h.x, y: h.y });
   }
 
-  /* the JUMP button is the old joystick's "up" */
+  /* One button, two presses. On the ground: straight up when still, a short jump forward when running.
+     Once more while in the air, at any moment: the big leap forward. */
   function press(g) {
-    const h = g.hero, w = h.last && AFTER[h.last];
-    if (w && h.since <= w[1]) { if (h.since >= w[0]) startJump(g, 'leap'); }
-    else if (w && h.since <= w[2]) startJump(g, 'small');
-    else startJump(g, h.ran <= RAN ? 'small' : 'hop');
+    const h = g.hero;
+    if (h.ground) { startJump(g, h.ran <= RAN ? 'small' : 'hop'); return; }
+    if (!h.boosted) { h.boosted = true; startJump(g, 'leap'); }
+    else h.buffer = BUFFER;
   }
 
   /* input: {left,right,down, jumpPressed (this frame)} */
@@ -225,28 +222,27 @@
     const h = g.hero;
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-    if (!SKILLS[g.skill].gentle && ++g.tick >= DRAIN_FRAMES) {
+    if (++g.tick >= DRAIN_FRAMES) {
       g.tick = 0;
       if (--g.energy <= 0) { g.energy = 0; die(g, 'tired'); return; }
     }
 
     let dx = 0;
     if (h.ground) {
-      h.since++;
       h.ran++;
       h.duck = !!input.down;
-      if (h.queued) startJump(g, 'leap');
-      else if (input.jumpPressed && !h.duck) press(g);
+      if ((input.jumpPressed || h.buffer > 0) && !h.duck) press(g);
       else if (dir && !h.duck) {
         h.face = dir;
         dx = dir * WALK;
         h.ran = 0;
         h.walkT += DT;
       }
+      h.buffer = 0;
       h.vx = dx * 60;
-    } else if (input.jumpPressed && h.jump) {
-      const a = ARC[h.jump];
-      if ((a.rise.length - 1) * a.hold - h.k <= EARLY[h.jump]) h.queued = true;
+    } else {
+      if (h.buffer > 0) h.buffer--;
+      if (input.jumpPressed) press(g);
     }
 
     // where the arc wants to be this frame
@@ -292,8 +288,7 @@
       h.vy = 0;
       if (!h.ground) {
         h.ground = true;
-        h.last = h.jump;
-        h.since = 0;
+        h.boosted = false;
         h.jump = null;
         h.vx = 0;
         g.events.push({ e: 'land', x: h.x, y: h.y });
