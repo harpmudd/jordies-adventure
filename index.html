@@ -238,6 +238,66 @@
   @keyframes twinkle { 50% { background-position: 40px 0; } }
   body.xmas .logo .sub { border-top-color: var(--ink); }
   body.xmas .logo .sub > i { position: absolute; left: 4px; right: 4px; top: -7px; height: 9px; border-radius: 6px 6px 3px 3px; background: #f4f8ff; border: 2px solid var(--ink); border-bottom: 0; }
+
+  /* ---- easy to read and easy to hit: big words, big targets, every icon named ---- */
+  #tools .tool { width: 66px; height: 50px; padding: 4px 2px 3px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: inherit; }
+  #tools .tool i { position: relative; font-style: normal; font-size: 20px; line-height: 1; }
+  #tools .tool span { font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; letter-spacing: .1px; }
+  #tools { gap: 6px; }
+  #mute.off::after { content: none; }
+  #mute.off i::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 3px; margin-top: -2px; border-radius: 2px; background: #ff5a4d; transform: rotate(-38deg); }
+  #pause { background: radial-gradient(circle at 40% 30%, #ffe394, #e7a634); color: var(--ink); }
+  @media (orientation: portrait) {
+    #controls { padding-top: 66px; }
+    .panel { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  }
+  @media (orientation: landscape) {
+    #tools .tool { width: 66px; height: 48px; }
+    #title.show { padding-right: 76px; }
+    body.lefty.playing #tools { right: auto; }
+  }
+  /* the movement buttons stay out of sight behind the menus */
+  body:not(.playing) #pad, body:not(.playing) #jumpzone { visibility: hidden; }
+
+  .card p { font-size: 16px; }
+  #hometip { font-size: 14px; }
+  button.choice { min-height: 60px; }
+  button.choice b { font-size: 18px; }
+  button.choice span { display: block; font-size: 13.5px; line-height: 1.2; margin-top: 2px; opacity: 1; }
+  button.plain { min-height: 46px; font-size: 18px; font-weight: 700; }
+  button.primary { min-height: 52px; }
+  details { font-size: 16px; }
+  summary { font-size: 18px; min-height: 44px; padding: 10px 4px; cursor: pointer; }
+  details li { line-height: 1.45; }
+  .scores { font-size: 16px; line-height: 1.7; }
+  .options .opt { margin: 8px 0; gap: 6px; }
+  .options .opt > span { flex: 0 0 6.2em; font-size: 16px; }
+  .options button { font-size: 16px; min-height: 44px; padding: 6px 2px; }
+  #namerow { font-size: 17px; font-weight: 700; margin: 10px 0 4px; }
+  #namerow span { display: block; margin-bottom: 6px; }
+  #name { font-size: 20px; width: 100%; max-width: 15em; margin: 0; padding: 9px 12px; border: 3px solid var(--ink); border-radius: 10px; }
+  @media (orientation: portrait) {
+    /* on the menus the tools sit in a bar of their own, so they never cover the card */
+    body:not(.playing):not(.leaving) #tools { left: 0; right: 0; bottom: 0; justify-content: center; gap: 10px;
+      padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); background: rgba(28,14,20,.94); border-top: 3px solid var(--ink); }
+    .panel { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 480px) {
+    /* narrow phones: each option's name sits above its buttons, so nothing is squeezed */
+    .options .opt { flex-wrap: wrap; margin: 10px 0; }
+    .options .opt > span { flex: 0 0 100%; text-align: left; }
+  }
+  @media (orientation: landscape) {
+    #title button.choice b { font-size: 18px; }
+    #title.show .card { width: min(54%, 440px); }
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    .card p { font-size: 15px; }
+    button.choice { min-height: 52px; padding: 4px 2px; }
+    #title button.choice b { font-size: 16px; }
+    button.choice span { font-size: 12.5px; }
+    summary { padding: 8px 4px; }
+  }
 </style>
 </head>
 <body>
@@ -254,10 +314,10 @@
 </div>
 
 <div id="tools">
-  <button class="tool" id="pause" aria-label="Pause">&#10074;&#10074;</button>
-  <button class="tool" id="mute" aria-label="Music on">&#9835;</button>
-  <button class="tool" id="full" aria-label="Full screen">&#9974;&#xFE0E;</button>
-  <button class="tool" id="exit" aria-label="Leave the game">&#10005;</button>
+  <button class="tool" id="pause" aria-label="Pause"><i>&#10074;&#10074;</i><span>Pause</span></button>
+  <button class="tool" id="mute" aria-label="Music on"><i>&#9835;</i><span>Music</span></button>
+  <button class="tool" id="full" aria-label="Full screen"><i>&#9974;&#xFE0E;</i><span>Full screen</span></button>
+  <button class="tool" id="exit" aria-label="Leave the game"><i>&#10005;</i><span>Leave</span></button>
 </div>
 
 <div class="panel show" id="title">
@@ -269,9 +329,9 @@
   <div class="card">
     <p data-story="intro"></p>
     <div class="skills">
-      <button class="choice" data-skill="2"><b>Easy</b><span>slow creatures</span></button>
-      <button class="choice" data-skill="3"><b>Medium</b><span>quicker</span></button>
-      <button class="choice" data-skill="4"><b>Hard</b><span>quickest</span></button>
+      <button class="choice" data-skill="2"><b>Easy</b><span>slower creatures, more energy</span></button>
+      <button class="choice" data-skill="3"><b>Normal</b><span>the classic game</span></button>
+      <button class="choice" data-skill="4"><b>Hard</b><span>more, faster creatures</span></button>
     </div>
     <button class="primary" id="resumeland" hidden></button>
     <button class="primary" id="start">Set out</button>
@@ -288,11 +348,13 @@
       <summary>How to play</summary>
       <ul>
         <li><b>Jump:</b> tap JUMP. Standing still you go straight up; running, you hop forward.</li>
-        <li><b>Big leap:</b> tap JUMP again while you are in the air. Any moment will do.</li>
+        <li><b>Big leap:</b> tap JUMP again while you are in the air, or just as you land.</li>
         <li><b>Duck:</b> under low bats. Keep your feet down when a hawk flies high.</li>
         <li>You cannot steer in mid-air, and one knock costs a try.</li>
         <li><b>Treats</b> hang over hurdles and gaps. Jump through them for extra points.</li>
         <li>Energy drains as you go. Reaching a new land refills it and pays a speed bonus.</li>
+        <li>Creatures get quicker in the later lands, and on each new journey.</li>
+        <li>Cardinals and chipmunks are friends: they never hurt you.</li>
         <li>Keyboard: arrows or WASD, Space to jump, P to pause. Gamepads work too.</li>
       </ul>
     </details>
@@ -323,7 +385,8 @@
 
 <div class="panel" id="over"><div class="card"><h2>What an adventure!</h2>
   <p id="overscore"></p>
-  <label id="namerow" hidden>Your name <input id="name" maxlength="12" autocomplete="off" enterkeyhint="done"></label>
+  <label id="namerow" hidden><span>Type your name</span><input id="name" maxlength="12" autocomplete="off" enterkeyhint="done"></label>
+  <button class="primary" id="addscore" hidden>Add my score</button>
   <button class="primary" id="again">Try again</button>
   <button class="plain" id="menu">Title screen</button>
   <ol class="scores"></ol>

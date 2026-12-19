@@ -15,8 +15,8 @@
   };
 
   let scale = 3, g = null, mode = 'title', painted = '', best = store.get('best2', 0);
-  let table = store.get('table2', best ? [{ name: 'Player', score: best, skill: 2 }] : []), entry = null;
-  let skill = Math.max(2, store.get('skill', 2));
+  let table = store.get('table2', best ? [{ name: 'Player', score: best, skill: 3 }] : []), entry = null;
+  let skill = Math.max(2, store.get('skill', 3));
   const wasMuted = store.get('muted', false);
   const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
   let saves = store.get('saves', {}), leftFrom = null, wake = null;
@@ -27,7 +27,7 @@
     { tunic: '#e6a92f', tunicDark: '#b17c18', cap: '#8a5a22', scarf: '#4f8fd0' }
   ];
   let leaps = store.get('leaps', 0);
-  let parts = [], floats = [], banner = null, squash = 0, shake = 0, time = 0, lastBeep = 0, deadAt = null;
+  let parts = [], rings = [], floats = [], banner = null, squash = 0, shake = 0, time = 0, lastBeep = 0, deadAt = null;
 
   /* ---------- sizing: portrait stacks the controls under the picture, landscape floats them ---------- */
   function resize() {
@@ -98,7 +98,7 @@
 
   const JUMPKEYS = ['ArrowUp', 'KeyW', 'Space', 'KeyZ'];
   window.addEventListener('keydown', (e) => {
-    if (e.target.id === 'name') { if (e.key === 'Enter') e.target.blur(); return; }
+    if (e.target.id === 'name') { if (e.key === 'Enter') { e.preventDefault(); addScore(); } return; }
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     S.init();
     if (!e.repeat && JUMPKEYS.includes(e.code) && mode === 'play') jumpQueued = true;
@@ -275,7 +275,7 @@
       list.textContent = '';
       rows.forEach((e) => {
         const li = document.createElement('li'), pts = document.createElement('span');
-        li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[2]).name;
+        li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[3]).name;
         pts.textContent = e.score;
         li.append(pts);
         li.classList.toggle('new', !!mine(e));
@@ -313,6 +313,15 @@
   $('stay').addEventListener('click', stay);
   document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { S.init(); setPref(b.dataset.set, +b.dataset.v); S.sfx('blip'); }));
   $('menu').addEventListener('click', toTitle);
+  /* the name goes on the table (and to the family list, once) and it is back to the title, scores open */
+  function addScore() {
+    if (mode !== 'over') return;
+    $('name').blur();
+    S.sfx('blip');
+    toTitle();
+    $('scorebox').open = true;
+  }
+  $('addscore').addEventListener('click', addScore);
   $('quit').addEventListener('click', () => { record(); S.resume(); toTitle(); });
   $('resume').addEventListener('click', togglePause);
   $('pause').addEventListener('click', togglePause);
@@ -355,7 +364,7 @@
   function voices(dt) {
     const h = g.hero;
     if (g.state !== 'play') return;
-    if (h.ground && Math.abs(h.vx) > 1 && time > nextStep) { nextStep = time + 0.2; S.sfx('step'); }
+    if (h.ground && Math.abs(h.vx) > 1 && time > nextStep) { nextStep = time + 0.2; S.sfx('step'); dust(h.x - h.face * 3, h.y); }
     C.creatures(g).forEach((c, i) => {
       const near = c.type === 'spider' ? c.y > 80 : c.x < W - 8 && c.x > 0;
       if (near && !heard[i]) S.sfx(c.type);
@@ -405,9 +414,9 @@
     }));
     A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (k) => A.squirrel(k, bx, by, time, 1.05, { flap: true }));
     const line = Story.opening[Math.min(2, Math.floor(t / 2.2))];
-    A.box(ctx, 12, 14, W - 24, 22, 6, 'rgba(42,21,38,.85)');
-    text(line, W / 2, 29, 9, '#fff0c2', 'center');
-    text('tap to skip', W - 14, H - 6, 6.5, '#ffffff', 'right');
+    A.box(ctx, 8, 10, W - 16, 26, 7, 'rgba(36,16,34,.9)');
+    text(line, W / 2, 28.5, 11, '#fff0c2', 'center');
+    text('Tap to skip', W - 40, H - 16, 10, '#ffffff', 'right');
   }
 
   function announce(title, sub) { banner = { title, sub, t: 0 }; }
@@ -417,12 +426,32 @@
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 0), life: 0.3 + Math.random() * 0.5, color, size: 0.6 + Math.random() * 1.4, grav: 140 });
     }
   }
+  /* a little kicked-up puff behind running feet */
+  function dust(x, y) {
+    const col = A.xmas && g && { village: 1, woods: 1, fields: 1 }[g.route[g.idx].land.id] ? '#ffffff' : '#e3d6bc';
+    for (let i = 0; i < 2; i++) parts.push({ x: x + (Math.random() - 0.5) * 3, y: y - 1, vx: -g.hero.face * (8 + Math.random() * 10), vy: -6 - Math.random() * 8, life: 0.35, color: col, size: 0.9 + Math.random() * 0.8, grav: 30 });
+  }
+  /* rings that open out from a big leap or a treat */
+  function drawRings(dt) {
+    for (const r of rings) {
+      r.t += dt;
+      const k = r.t / 0.45;
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3 + k * 14, 0, Math.PI * 2);
+      ctx.strokeStyle = r.c;
+      ctx.lineWidth = 1.6 * (1 - k) + 0.3;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    rings = rings.filter((r) => r.t < 0.45);
+  }
   function handle(events) {
     for (const e of events) {
       if (e.e === 'jump') { S.sfx('jump'); burst(e.x, e.y, 5, '#e8dcc0', 25); }
-      else if (e.e === 'leap') { leaps++; store.set('leaps', leaps); S.sfx('leap'); burst(e.x, e.y, 16, '#fff3a8', 50); }
+      else if (e.e === 'leap') { leaps++; store.set('leaps', leaps); S.sfx('leap'); burst(e.x, e.y, 16, '#fff3a8', 50); rings.push({ x: e.x, y: e.y - 6, t: 0, c: '#fff3a8' }); }
       else if (e.e === 'land') { S.sfx('land'); squash = 1; burst(e.x, e.y, 6, '#d8cbb0', 28); }
-      else if (e.e === 'treat') { S.sfx('treat'); burst(e.x, e.y, 10, '#fff3a8', 40); floats.push({ x: e.x, y: e.y - 4, text: '+' + e.pts, t: 0, color: '#ffe27a' }); }
+      else if (e.e === 'treat') { S.sfx('treat'); burst(e.x, e.y, 10, '#fff3a8', 40); rings.push({ x: e.x, y: e.y, t: 0, c: '#ffd25e' }); floats.push({ x: e.x, y: e.y - 4, text: '+' + e.pts, t: 0, color: '#ffe27a' }); }
       else if (e.e === 'points') { S.sfx('points'); floats.push({ x: e.x, y: e.y, text: '+' + e.pts, t: 0, color: '#ffffff' }); }
       else if (e.e === 'die') {
         S.sfx('die');
@@ -440,7 +469,7 @@
         flyby = 0;
       } else if (e.e === 'screen') {
         pageTurn(g.hero.face);
-        painted = ''; parts = []; floats = floats.filter((f) => f.t < 0); heard = []; cackle = 1.2;
+        painted = ''; parts = []; rings = []; floats = floats.filter((f) => f.t < 0); heard = []; cackle = 1.2;
         if (g.route[g.idx].first && g.idx === g.farthest) keepPlace(g.journey, g.idx, g.score);
       }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
@@ -450,6 +479,9 @@
         record();
         $('overscore').textContent = 'Score ' + g.score + (isBest ? '  ·  new best!' : '');
         $('namerow').hidden = !(entry || (SHARED && pending));
+        // when there is a score to keep, putting a name to it is the thing to do next
+        $('addscore').hidden = $('namerow').hidden;
+        $('again').className = $('namerow').hidden ? 'primary' : 'plain';
         $('name').value = pending && pending.name !== 'Player' ? pending.name : '';
         $('name').placeholder = 'Player';
         showScores();
@@ -457,6 +489,7 @@
         S.sfx('over');
         show('over');
       } else if (e.e === 'rescue') {
+        party = 0;
         S.stop();
         S.sfx('rescue');
         setTimeout(() => S.sfx('giggle'), 1700);
@@ -494,15 +527,69 @@
     parts = parts.filter((p) => p.life > 0 && p.y < H);
   }
 
+  /* friendly neighbours: cardinals perched up high, and they flutter off when Jordie (or the King) comes close.
+     They are scenery only; the rules never see them. */
+  const BIRD_INK = { width: 0.6, shade: 0.4 };
+  /* small friends in a still pose are inked once and stamped, so they cost almost nothing per frame */
+  const stamps = new Map();
+  let stampScale = 0;
+  function stamp(key, bw, bh, paint, x, y) {
+    if (stampScale !== scale) { stamps.clear(); stampScale = scale; }
+    let c = stamps.get(key);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = Math.ceil((bw + 4) * scale);
+      c.height = Math.ceil((bh + 4) * scale);
+      const k = c.getContext('2d');
+      k.setTransform(scale, 0, 0, scale, 2 * scale, 2 * scale);
+      A.inked(k, scale, 0, 0, bw, bh, paint, BIRD_INK);
+      stamps.set(key, c);
+    }
+    ctx.drawImage(c, x - 2, y - 2, bw + 4, bh + 4);
+  }
+  function cardinals(dt) {
+    const scare = mode === 'intro' ? opening > 1.5 : g ? null : false;
+    A.birds().forEach((b) => {
+      if (!b.f) b.f = 0;
+      const near = scare === null ? Math.abs(g.hero.x - b.x) < 30 && g.state === 'play' : scare;
+      if (near && !b.f) { b.f = 0.001; S.sfx('cardinal'); }
+      if (b.f) b.f += dt;
+      if (b.f > 3) return;
+      const f = b.f, x = b.x + f * f * 60 * b.dir, y = b.y - f * 46 - Math.sin(f * 9) * 2;
+      const t = time + b.x * 0.37;
+      const hop = !f && (t % 5) > 4.4 ? Math.abs(Math.sin(((t % 5) - 4.4) * 10)) * 1.6 : 0;
+      if (!f && hop < 0.3) stamp('card' + b.dir + (b.hen ? 'h' : ''), 20, 18, (k) => A.cardinal(k, 10, 16, 0, 0.8, { dir: b.dir, hen: b.hen }), x - 10, y - 16);
+      else A.inked(ctx, scale, x - 10, y - 16, 20, 18, (k) => A.cardinal(k, x, y - hop, t, 0.8, { dir: b.dir, hen: b.hen, fly: true }), BIRD_INK);
+    });
+  }
+  /* a chipmunk peeks out of the soil below the path on the screens the mole does not visit */
+  let chip = 0, chipX = 0, chipFor = -1;
+  function chipmunkPeek(land, screen, dt) {
+    if (g.idx % 2 === 0 || land.id === 'castle') { chip = 0; return; }
+    if (chipFor !== g.idx) {
+      chipFor = g.idx;
+      chip = 0;
+      chipX = [150, 112, 238, 44, 80, 280].find((x) => !screen.pits.some((p) => x > p.x - 14 && x < p.x + p.w + 14) && !screen.haz.some((z) => x > z.x - 18 && x < z.x + z.w + 18)) || 150;
+    }
+    const near = Math.abs(g.hero.x - chipX) < 64 ? 1 : 0, was = chip;
+    chip += (near - chip) * Math.min(1, dt * 5);
+    if (was < 0.5 && chip >= 0.5) S.sfx('chipmunk');
+    if (chip < 0.05) return;
+    const y = H + 5 - chip * 16;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(chipX - 16, 0, 32, H - 9); ctx.clip();
+    const dir = g.hero.x < chipX ? -1 : 1, wave = chip > 0.8, fr = wave ? Math.floor(time * 4) % 2 : 0;
+    stamp('chip' + dir + wave + fr, 20, 22, (k) => A.chipmunk(k, 10, 18, fr ? 0.157 : 0, 1, { dir, wave }), chipX - 10, y - 18);
+    ctx.restore();
+  }
+
   function liveScenery(land, screen) {
     if (land === 'fields') {
       // drifting clouds
-      ctx.globalAlpha = 0.75;
-      [[30, 28, 1], [150, 16, 0.7], [260, 46, 0.85]].forEach(([x, y, s]) => {
+      ctx.globalAlpha = 0.8;
+      [[30, 28, 0.9], [150, 16, 0.6], [260, 46, 0.75]].forEach(([x, y, s]) => {
         const cx = (x + time * 4 * s) % (W + 80) - 40;
-        A.oval(ctx, cx, y, 22 * s, 6 * s, '#ffffff');
-        A.oval(ctx, cx - 8 * s, y - 4 * s, 11 * s, 7 * s, '#ffffff');
-        A.oval(ctx, cx + 8 * s, y - 3 * s, 9 * s, 6 * s, '#ffffff');
+        A.cloud(ctx, cx, y, s, '#ffffff', 'rgba(205,215,235,1)');
       });
       ctx.globalAlpha = 1;
     }
@@ -525,7 +612,7 @@
         for (let i = 0; i < 3; i++) {
           const x = z.x + 2 + i * (z.w - 4) / 2, y = GY - (i === 1 ? z.h - 5 : z.h - 8) - 2;
           const f = Math.sin(time * 17 + i * 2) * 0.6;
-          A.glow(ctx, x, y, 11, 'rgba(255,170,60,.45)');
+          A.halo(ctx, x, y, 11, 'rgba(255,170,60,.45)');
           A.oval(ctx, x, y - f, 1.5, 3 + f, '#ffb13d');
           A.oval(ctx, x, y + 0.6, 0.7, 1.4, '#fff6c0');
         }
@@ -534,9 +621,6 @@
     if (land === 'castle') {
       [22, 190, 306].forEach((x, i) => {
         const f = Math.sin(time * 13 + i * 3);
-        ctx.globalCompositeOperation = 'lighter';
-        A.glow(ctx, x, 104, 34 + f * 2, 'rgba(255,140,50,.24)');
-        ctx.globalCompositeOperation = 'source-over';
         A.box(ctx, x - 1.5, 106, 3, 12, 1, '#3a2a22');
         A.oval(ctx, x + f * 0.5, 102 - f * 0.5, 3, 6 + f, '#ff8a2a');
         A.oval(ctx, x, 104, 1.5, 3, '#ffe28a');
@@ -550,7 +634,7 @@
       const t = g.stateT;
       if (deadAt.why !== 'fall') {
         const y = deadAt.y - Math.sin(Math.min(1, t) * Math.PI) * 26 + Math.max(0, t - 1) * 30;
-        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, Object.assign({ face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.xmas }, OUTFITS[prefs.outfit])));
+        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, Object.assign({ face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
       }
       for (let i = 0; i < 3; i++) {
         const a = time * 6 + i * 2.1;
@@ -568,8 +652,13 @@
       y -= k * 5;
       if (k > 0.2) pose = 'air';
     }
-    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, wave, hat: A.xmas }, OUTFITS[prefs.outfit])));
+    // a soft light behind Jordie and a bold outline with a pale rim: easy to find on every screen
+    A.halo(ctx, h.x, y - 15, 24, HERO_GLOW);
+    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, wave, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
   }
+  const HERO_GLOW = 'rgba(255,246,214,.42)';
+  const HERO_INK = { width: 1.05, rim: 'rgba(255,250,232,.95)', rimWidth: 0.95 };
+  const CRITTER_INK = { width: 0.95, rim: 'rgba(255,246,222,.8)', rimWidth: 0.7 };
   function heart(x, y, r) {
     ctx.beginPath();
     ctx.moveTo(x, y + r * 1.1);
@@ -651,7 +740,7 @@
       else A.circle(ctx, x, y - up * 1.6, 1, '#4d5b33');
     }
     plank(W - 94, 4, 62, 17);
-    text(String(g.score).padStart(6, '0'), W - 63, 16.3, 10.5, '#ffeeb8', 'center');
+    text(String(g.score).padStart(6, '0'), W - 63, 16.3, 12.5, '#ffeeb8', 'center');
   }
 
   /* a little trail along the bottom: one dot a screen, gaps between lands */
@@ -678,7 +767,8 @@
       A.circle(ctx, cx, 96 - on, 5.6 + on, on ? '#ff8a63' : '#d0454a');
       A.line(ctx, [cx - 3, 97.5 - on, cx, 93.5 - on, cx + 3, 97.5 - on], '#fff3d0', 1.6);
     });
-    text('Tap jump twice!', x, 114, 8, '#fff0c2', 'center');
+    A.box(ctx, x - 64, 104.5, 128, 15, 7, 'rgba(36,16,34,.82)');
+    text('Tap JUMP twice to leap!', x, 116, 10.5, '#fff0c2', 'center');
   }
 
   /* presents at Christmas, berries the rest of the year */
@@ -728,6 +818,7 @@
         ctx.restore();
       }
     }
+    chipmunkPeek(land, screen, dt);
     // the King flaps past to jeer at each new land
     if (flyby < 2.6) {
       if (mode === 'play') flyby += dt;
@@ -741,13 +832,24 @@
         const x = Math.min(x0, -20 + t * 90 - i * 6), hop = x >= x0 ? Math.abs(Math.sin(t * 6 + i * 1.3)) * 7 : 0;
         A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= x0, hat: A.xmas, tunic, tunicDark: '#4a2b4a' }));
       });
+      // chipmunks scamper in to cheer, and cardinals flutter round overhead
+      [46, 112].forEach((x0, i) => {
+        const x = Math.min(x0, -14 + t * 110 - i * 20), hop = x >= x0 ? Math.abs(Math.sin(t * 8 + i * 2)) * 5 : Math.abs(Math.sin(t * 16)) * 1.5;
+        A.inked(ctx, scale, x - 10, GY - hop - 18, 20, 22, (k) => A.chipmunk(k, x, GY - hop, time + i, 1, { wave: x >= x0 }), BIRD_INK);
+      });
+      for (let i = 0; i < 3; i++) {
+        const a = t * (1.3 + i * 0.25) + i * 2.1, x = 120 + i * 50 + Math.cos(a) * 26, y = 58 + i * 8 + Math.sin(a * 1.7) * 8;
+        A.inked(ctx, scale, x - 10, y - 16, 20, 18, (k) => A.cardinal(k, x, y, time + i, 0.8, { dir: Math.sin(a) > 0 ? -1 : 1, fly: true, hen: i === 1 }), BIRD_INK);
+      }
+      if (party === 0 && t > 0.2) { party = 1; S.sfx('cardinal'); }
+      if (party === 1 && t > 0.6) { party = 2; S.sfx('chipmunk'); }
       for (let i = 0; i < 34; i++) {
         const x = (i * 47 + Math.sin(t * 2 + i) * 8) % W, y = (t * (30 + (i % 5) * 9) + i * 23) % (GY + 10);
         A.box(ctx, x, y, 2.6, 2.6, 0.6, ['#ff6f8e', '#ffd25e', '#8fe05f', '#7ac8ff'][i % 4]);
       }
     }
   }
-  let mole = 0;
+  let mole = 0, party = 0;
 
   function ribbon(title, sub, a, t) {
     ctx.globalAlpha = a;
@@ -759,7 +861,12 @@
     A.line(ctx, [cx - half + 4, y + 2.8, cx + half - 4, y + 2.8], '#f6c86a', 0.8);
     A.line(ctx, [cx - half + 4, y + 18.2, cx + half - 4, y + 18.2], '#f6c86a', 0.8);
     text(title, cx, y + 15.8, 15, '#fff0c2', 'center');
-    if (sub) text(sub, cx, y + 34, 7.5, '#ffffff', 'center');
+    if (sub) {
+      ctx.font = `800 10px ${FONT}`;
+      const sw = Math.min(W - 8, ctx.measureText(sub).width + 16);
+      A.box(ctx, cx - sw / 2, y + 26, sw, 15, 7, 'rgba(36,16,34,.82)');
+      text(sub, cx, y + 37.2, 10, '#ffffff', 'center');
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -790,6 +897,7 @@
 
     liveScenery(land.id, screen);
     A.tufts(ctx, land.id, C.solidsOf(screen), time, g ? g.hero.x : 70, g ? g.hero.y : GY);
+    cardinals(dt);
     ambient(land.id, dt);
     // snow falls behind every character, so it never hides a hazard's edge
     if (A.xmas && (land.id === 'village' || land.id === 'woods' || land.id === 'fields')) snow(dt);
@@ -833,32 +941,34 @@
     if (g) {
       if (mode !== 'intro') treats(screen);
       for (const c of C.creatures(g)) {
-        if (c.type === 'hawk') A.inked(ctx, s, c.x - 14, c.y - 12, 28, 24, (k) => A.hawk(k, c.x, c.y, time));
-        else if (c.type === 'bat') A.inked(ctx, s, c.x - 13, c.y - 10, 26, 18, (k) => A.bat(k, c.x, c.y, time));
+        if (c.type === 'hawk') A.inked(ctx, s, c.x - 14, c.y - 14, 28, 26, (k) => A.hawk(k, c.x, c.y, time), CRITTER_INK);
+        else if (c.type === 'bat') A.inked(ctx, s, c.x - 13, c.y - 10, 26, 18, (k) => A.bat(k, c.x, c.y, time), CRITTER_INK);
         else {
-          A.line(ctx, [c.x, 0, c.x, c.y - 6], 'rgba(235,235,255,.55)', 0.6);
-          A.inked(ctx, s, c.x - 11, c.y - 8, 22, 18, (k) => A.spider(k, c.x, c.y, time));
+          A.line(ctx, [c.x, 0, c.x, c.y - 6], 'rgba(245,245,255,.8)', 0.8);
+          A.inked(ctx, s, c.x - 11, c.y - 8, 22, 18, (k) => A.spider(k, c.x, c.y, time), CRITTER_INK);
         }
       }
       if (mode === 'intro') drawOpening(opening);
       else drawHero();
     } else {                          // title backdrop: Jordie sets out, the King hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
-      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])));
+      A.halo(ctx, 70, GY - 15, 24, HERO_GLOW);
+      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
       const mx = 252 + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
       A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.squirrel(k, mx, my, time, 1.05, { flap: true }));
     }
 
     for (const p of parts) {
       ctx.globalAlpha = Math.min(1, p.life * 2);
-      if (p.fly) A.glow(ctx, p.x, p.y, 4 + Math.sin(time * 5 + p.x) * 1.5, 'rgba(230,255,120,.7)');
+      if (p.fly) A.halo(ctx, p.x, p.y, 4 + Math.sin(time * 5 + p.x) * 1.5, 'rgba(230,255,120,.7)');
       A.circle(ctx, p.x, p.y, p.size, p.color);
     }
     ctx.globalAlpha = 1;
+    drawRings(dt);
     for (const f of floats) {
       f.t += dt;
       ctx.globalAlpha = Math.max(0, Math.min(1, 1 - f.t));
-      text(f.text, f.x, f.y - Math.max(0, f.t) * 18, 8, f.color, 'center');
+      text(f.text, f.x, f.y - Math.max(0, f.t) * 18, 10.5, f.color, 'center');
     }
     floats = floats.filter((f) => f.t < 1);
     ctx.globalAlpha = 1;

@@ -1,7 +1,8 @@
 /* Original music and sound effects, synthesised live with WebAudio. */
 (function (root) {
   'use strict';
-  let ac = null, master, musicBus, sfxBus, echo, noiseBuf;
+  let ac = null, master, musicBus, sfxBus, echo, room, noiseBuf;
+  const MUSIC_VOL = 0.46, SFX_VOL = 0.7;
   let song = null, songName = '', step = 0, nextT = 0, timer = null;
   let held = false, musicOn = true, sfxOn = true, hurry = false;
 
@@ -79,21 +80,44 @@
     master.connect(comp);
     comp.connect(ac.destination);
     musicBus = ac.createGain();
-    musicBus.gain.value = musicOn ? 0.5 : 0;
-    musicBus.connect(master);
+    musicBus.gain.value = musicOn ? MUSIC_VOL : 0;
+    // the music runs through a gentle low-pass, so the tunes sound wooden and warm rather than buzzy
+    const warm = ac.createBiquadFilter();
+    warm.type = 'lowpass';
+    warm.frequency.value = 3800;
+    warm.Q.value = 0.5;
+    musicBus.connect(warm);
+    warm.connect(master);
     sfxBus = ac.createGain();
-    sfxBus.gain.value = sfxOn ? 0.7 : 0;
+    sfxBus.gain.value = sfxOn ? SFX_VOL : 0;
     sfxBus.connect(master);
-    echo = ac.createDelay(1);
-    echo.delayTime.value = 0.27;
-    const fb = ac.createGain(), lp = ac.createBiquadFilter(), wet = ac.createGain();
-    fb.gain.value = 0.34;
-    lp.frequency.value = 2400;
-    wet.gain.value = 0.28;
-    echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(wet); wet.connect(musicBus);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // a small room: a short, soft reverb shared by the music and the sounds
+    room = ac.createConvolver();
+    const len = Math.floor(ac.sampleRate * 1.6), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const b = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * 0.5;
+    }
+    room.buffer = ir;
+    const roomOut = ac.createGain();
+    roomOut.gain.value = 0.22;
+    room.connect(roomOut);
+    roomOut.connect(master);
+    const musicSend = ac.createGain(), sfxSend = ac.createGain();
+    musicSend.gain.value = 0.55;
+    sfxSend.gain.value = 0.3;
+    warm.connect(musicSend); musicSend.connect(room);
+    sfxBus.connect(sfxSend); sfxSend.connect(room);
+    echo = ac.createDelay(1);
+    echo.delayTime.value = 0.27;
+    const fb = ac.createGain(), lp = ac.createBiquadFilter(), wet = ac.createGain();
+    fb.gain.value = 0.3;
+    lp.frequency.value = 2000;
+    wet.gain.value = 0.24;
+    echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(wet); wet.connect(musicBus);
     makeWind();
     ac.resume();
     timer = setInterval(schedule, 40);
@@ -126,30 +150,54 @@
     s.stop(t + dur + 0.05);
   }
 
+  /* a tone through its own low-pass that closes as the note fades: a plucked, woody colour */
+  function pluck(dest, type, f, t, dur, vol, open, close) {
+    const o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    lp.type = 'lowpass';
+    lp.Q.value = 0.8;
+    lp.frequency.setValueAtTime(open, t);
+    lp.frequency.exponentialRampToValueAtTime(close, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(dest);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
   const LEADS = {
+    // a breathy wooden flute with a little vibrato that arrives after the note starts
     flute(f, t, d) {
-      const o = tone(musicBus, 'sine', f, t, d * 1.05, 0.2, 0.04);
-      tone(echo, 'triangle', f, t, d, 0.05, 0.04);
+      const o = tone(musicBus, 'sine', f, t, d * 1.05, 0.19, 0.05);
+      tone(musicBus, 'triangle', f * 2, t, d * 0.9, 0.018, 0.06);
+      tone(echo, 'sine', f, t, d, 0.05, 0.04);
       const lfo = ac.createOscillator(), depth = ac.createGain();
-      lfo.frequency.value = 5.5;
-      depth.gain.value = f * 0.006;
+      lfo.frequency.value = 5.2;
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.25, d * 0.6));
       lfo.connect(depth); depth.connect(o.frequency);
       lfo.start(t); lfo.stop(t + d * 1.1);
     },
+    // a soft celesta: pure tone, a quiet octave and a brief shimmer on top
     bell(f, t, d) {
-      tone(musicBus, 'sine', f, t, d + 0.6, 0.17);
-      tone(musicBus, 'sine', f * 2.76, t, 0.25, 0.04);
-      tone(echo, 'sine', f, t, d + 0.3, 0.11);
+      tone(musicBus, 'sine', f, t, d + 0.7, 0.15);
+      tone(musicBus, 'sine', f * 2, t, d * 0.6 + 0.2, 0.035);
+      tone(musicBus, 'sine', f * 3.01, t, 0.18, 0.02);
+      tone(echo, 'sine', f, t, d + 0.3, 0.09);
     },
+    // a mellow clarinet-ish reed
     reed(f, t, d) {
-      tone(musicBus, 'square', f, t, d * 0.9, 0.035, 0.03);
-      tone(musicBus, 'triangle', f * 1.004, t, d * 0.9, 0.12, 0.02);
-      tone(echo, 'triangle', f, t, d * 0.6, 0.05);
+      pluck(musicBus, 'square', f, t, d * 0.95, 0.07, 1600, 900);
+      tone(musicBus, 'triangle', f * 1.003, t, d * 0.9, 0.1, 0.025);
+      tone(echo, 'triangle', f, t, d * 0.6, 0.04);
     },
+    // a lute / harpsichord pluck that mellows as it rings
     harpsi(f, t, d) {
-      tone(musicBus, 'sawtooth', f, t, Math.min(d, 0.45), 0.05, 0.008);
-      tone(musicBus, 'square', f * 2, t, 0.14, 0.018, 0.006);
-      tone(echo, 'triangle', f, t, d * 0.7, 0.06);
+      pluck(musicBus, 'sawtooth', f, t, Math.min(d + 0.15, 0.6), 0.09, 3200, 500);
+      pluck(musicBus, 'triangle', f * 2, t, 0.2, 0.025, 2400, 900);
+      tone(echo, 'triangle', f, t, d * 0.7, 0.05);
     }
   };
 
@@ -158,7 +206,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   function chirp(t, f, n, gap) { for (let i = 0; i < n; i++) tone(sfxBus, 'sine', f * rnd(0.95, 1.1), t + i * gap, 0.07, 0.025, 0.01, f * rnd(1.25, 1.6)); }
   const AMB = {
-    village: (t) => { chirp(t, rnd(2000, 2800), 2 + (Math.random() * 2 | 0), 0.11); return rnd(2.5, 5); },
+    village: (t) => { if (Math.random() < 0.3) SFX.cardinal(t); else chirp(t, rnd(2000, 2800), 2 + (Math.random() * 2 | 0), 0.11); return rnd(2.5, 5); },
     woods: (t) => {
       if (Math.random() < 0.2) { tone(sfxBus, 'sine', 392, t, 0.3, 0.04, 0.05, 370); tone(sfxBus, 'sine', 330, t + 0.42, 0.45, 0.045, 0.05, 311); }   // an owl
       else chirp(t, rnd(2200, 3400), 3, 0.09);
@@ -198,12 +246,12 @@
       const inBar = i % song.bar;
       const ch = CHORDS[song.prog[Math.floor(i / song.bar) % song.prog.length]];
       const half = song.bar / 2;
-      if (inBar === 0 || inBar === half) tone(musicBus, 'triangle', freq(ch[inBar === 0 ? 0 : 2] + '2'), nextT, eighth * half * 0.92, 0.3, 0.015);
+      if (inBar === 0 || inBar === half) { const bf = freq(ch[inBar === 0 ? 0 : 2] + '2'); tone(musicBus, 'triangle', bf, nextT, eighth * half * 0.92, 0.22, 0.015); tone(musicBus, 'sine', bf, nextT, eighth * half * 0.8, 0.12, 0.02); }
       tone(musicBus, 'triangle', freq(ch[inBar % 3] + (inBar % 6 < 3 ? '4' : '5')), nextT, eighth * 1.6, 0.045, 0.006);
       if (inBar === 0) ch.forEach((c) => tone(musicBus, 'sine', freq(c + '3'), nextT, eighth * song.bar, 0.045, eighth * 2));
       if (song.drums) {
-        if (inBar === 0 || inBar === 4) tone(musicBus, 'sine', 130, nextT, 0.13, 0.3, 0.003, 45);
-        if (inBar === 2 || inBar === 6) noise(musicBus, nextT, 0.09, 0.09, 1800);
+        if (inBar === 0 || inBar === 4) tone(musicBus, 'sine', 120, nextT, 0.14, 0.24, 0.003, 48);
+        if (inBar === 2 || inBar === 6) noise(musicBus, nextT, 0.08, 0.06, 1800);
         noise(musicBus, nextT, 0.03, inBar % 2 ? 0.035 : 0.018, 7000);
       }
       if (XMAS && songName !== 'cavern') {
@@ -231,33 +279,50 @@
     const t = ac.currentTime + 0.01;
     notes.split(' ').forEach((n, i) => { if (n !== '-') tone(sfxBus, type, freq(n), t + i * dt, len || dt * 2, vol); });
   }
+  /* a run of notes with a soft bell colour: pure tone plus a quiet octave */
+  function chime(notes, dt, vol, len) {
+    const t = ac.currentTime + 0.01;
+    notes.split(' ').forEach((n, i) => {
+      if (n === '-') return;
+      tone(sfxBus, 'sine', freq(n), t + i * dt, len || dt * 2, vol);
+      tone(sfxBus, 'sine', freq(n) * 2, t + i * dt, (len || dt * 2) * 0.5, vol * 0.25);
+    });
+  }
   const SFX = {
-    jump: (t) => tone(sfxBus, 'square', 260, t, 0.13, 0.07, 0.005, 520),
-    leap: (t) => { tone(sfxBus, 'square', 300, t, 0.24, 0.08, 0.005, 900); noise(sfxBus, t, 0.2, 0.06, 3000); },
-    land: (t) => noise(sfxBus, t, 0.07, 0.12, 500),
-    points: () => run('E6 A6', 0.07, 'triangle', 0.16),
-    die: (t) => { tone(sfxBus, 'triangle', 620, t, 0.45, 0.16, 0.005, 160); noise(sfxBus, t, 0.12, 0.08, 1500); run('- - - - - G4 E4 C4', 0.11, 'triangle', 0.2, 0.3); },
-    over: () => run('G4 - E4 - C4 - Bb3 - C3', 0.17, 'triangle', 0.3, 0.45),
-    newland: () => run('C5 E5 G5 C6 - G5 C6', 0.09, 'square', 0.08, 0.22),
-    rescue: () => run('D5 F#5 A5 D6 - A5 D6 F#6 - E6 F#6 A6', 0.13, 'triangle', 0.24, 0.5),
-    respawn: () => run('C5 G5', 0.09, 'sine', 0.18, 0.2),
-    low: (t) => tone(sfxBus, 'square', 880, t, 0.08, 0.06),
-    treat: () => run('B5 E6', 0.06, 'sine', 0.14, 0.16),
-    step: (t) => noise(sfxBus, t, 0.035, 0.05, 900),
-    hawk: (t) => { tone(sfxBus, 'sawtooth', 1500, t, 0.28, 0.035, 0.03, 900); tone(sfxBus, 'sawtooth', 1350, t + 0.3, 0.2, 0.025, 0.02, 1000); },
-    bat: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 2600, t + i * 0.07, 0.04, 0.02, 0.004, 3600); },
+    // a soft springy hop, and for the big leap a bright upward sparkle with a whoosh
+    jump: (t) => { tone(sfxBus, 'sine', 330, t, 0.14, 0.16, 0.006, 640); tone(sfxBus, 'triangle', 660, t, 0.1, 0.03, 0.006, 1250); },
+    leap: (t) => { tone(sfxBus, 'sine', 392, t, 0.22, 0.14, 0.006, 900); chime('G5 C6 E6 G6', 0.04, 0.07, 0.2); noise(sfxBus, t, 0.22, 0.035, 2600); },
+    land: (t) => { tone(sfxBus, 'sine', 150, t, 0.09, 0.16, 0.004, 70); noise(sfxBus, t, 0.05, 0.04, 400); },
+    points: () => chime('E6 A6', 0.07, 0.11),
+    // a hazard bump is a gentle "bonk" and a falling sigh, never a crash
+    die: (t) => { tone(sfxBus, 'triangle', 340, t, 0.16, 0.2, 0.004, 170); tone(sfxBus, 'sine', 170, t, 0.12, 0.16, 0.004, 90); chime('- - - E5 C5 A4', 0.12, 0.12, 0.35); },
+    over: () => chime('G4 - E4 - C4 - Bb3 - C4', 0.17, 0.2, 0.5),
+    newland: () => chime('C5 E5 G5 C6 - G5 C6', 0.09, 0.12, 0.3),
+    // the rescue: a bright fanfare that ends on a ringing chord
+    rescue: () => { chime('D5 F#5 A5 D6 - A5 D6 F#6', 0.13, 0.16, 0.5); const t = ac.currentTime + 1.1; ['D5', 'F#5', 'A5', 'D6'].forEach((n) => tone(sfxBus, 'triangle', freq(n), t, 1.6, 0.07, 0.02)); chime('- - - - - - - - - E6 F#6 A6', 0.13, 0.12, 0.6); },
+    respawn: () => chime('C5 G5', 0.09, 0.14, 0.25),
+    low: (t) => tone(sfxBus, 'triangle', 660, t, 0.09, 0.07, 0.006),
+    // a treat: two clear little bells with a sparkle
+    treat: (t) => { chime('B5 E6', 0.06, 0.13, 0.22); tone(sfxBus, 'sine', 3520, t + 0.1, 0.12, 0.015); },
+    step: (t) => noise(sfxBus, t, 0.03, 0.035, 900),
+    hawk: (t) => { tone(sfxBus, 'triangle', 1500, t, 0.28, 0.06, 0.03, 900); tone(sfxBus, 'triangle', 1350, t + 0.3, 0.2, 0.045, 0.02, 1000); },
+    bat: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'triangle', 2600, t + i * 0.07, 0.04, 0.035, 0.004, 3600); },
     spider: (t) => { tone(sfxBus, 'sine', 620, t, 0.14, 0.09, 0.01, 280); tone(sfxBus, 'sine', 300, t + 0.14, 0.18, 0.06, 0.01, 520); },
-    squirrel: (t) => { for (let i = 0; i < 9; i++) { const at = t + i * 0.055 + (i > 4 ? 0.12 : 0); tone(sfxBus, 'square', 1500 + (i % 3) * 220, at, 0.035, 0.03, 0.003, 950); noise(sfxBus, at, 0.02, 0.04, 3500); } },
+    squirrel: (t) => { for (let i = 0; i < 9; i++) { const at = t + i * 0.055 + (i > 4 ? 0.12 : 0); tone(sfxBus, 'triangle', 1500 + (i % 3) * 220, at, 0.035, 0.05, 0.003, 950); noise(sfxBus, at, 0.02, 0.03, 3500); } },
     giggle: (t) => { for (let i = 0; i < 5; i++) tone(sfxBus, 'triangle', 880 + (i % 2) * 180 + i * 30, t + i * 0.1, 0.08, 0.09, 0.008, 1250 + i * 40); },
-    blip: (t) => tone(sfxBus, 'triangle', 660, t, 0.08, 0.15, 0.004, 990)
+    // a cardinal's soft "cheer-cheer": falling whistled slurs
+    cardinal: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'sine', 3300, t + i * 0.16, 0.12, 0.035, 0.01, 2100); },
+    // a chipmunk's quick chitter
+    chipmunk: (t) => { for (let i = 0; i < 7; i++) tone(sfxBus, 'sine', 2900 + (i % 2) * 400, t + i * 0.045, 0.03, 0.03, 0.003, 2500); },
+    blip: (t) => tone(sfxBus, 'triangle', 660, t, 0.08, 0.13, 0.004, 990)
   };
   function sfx(name) { if (ac && SFX[name]) SFX[name](ac.currentTime + 0.005); }
 
   root.Sound = {
     init, play, stop, sfx,
     ambience(name, stream) { amb = name; water = !!stream; },
-    setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.value = on ? 0.5 : 0; },
-    setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.value = on ? 0.7 : 0; },
+    setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, ac.currentTime, 0.05); },
+    setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.setTargetAtTime(on ? SFX_VOL : 0, ac.currentTime, 0.05); },
     setHurry(h) { hurry = h; },
     suspend() { held = true; if (ac) ac.suspend(); },   // stays quiet through taps until resume()
     resume() { held = false; if (ac) ac.resume(); }

@@ -23,16 +23,20 @@ Cross each screen from left to right. Jump the fences, mounds, brambles, spikes
 and gaps, duck under low bats, and keep your feet down when a hawk flies high.
 
 - **Jump:** standing still you go straight up; running, you hop forward.
-- **Big leap:** jump again while you are in the air, at any moment.
+- **Big leap:** tap jump again in the air, or just as you land.
 - You cannot steer in mid-air, and one knock costs a try. You start with five.
 - Energy drains as you go. Reaching a new land refills it and pays a bonus.
 - Treats hang over hurdles and gaps. Jump through them for extra points.
 
 | Level | What it's like |
 |---|---|
-| Easy | Creatures move slowly |
-| Medium | Quicker creatures, and more of them on some screens |
-| Hard | Quicker still |
+| Easy | Fewer, slower creatures and more energy |
+| Normal | The classic game (the default) |
+| Hard | More, faster creatures |
+
+On every level the game builds as you go: creatures get quicker in the later
+lands and on each new journey. Cardinals and chipmunks are friends and never
+hurt you.
 
 ### Controls
 
@@ -41,9 +45,9 @@ and gaps, duck under low bats, and keep your feet down when a hawk flies high.
 | Walk | ← → buttons | ← → / A D | D-pad / left stick |
 | Jump | Jump button | Space, ↑, W or Z | A or B, or D-pad ↑ |
 | Duck | ↓ button | ↓ / S | D-pad / stick down |
-| Pause | ❚❚ | P or Esc | Start |
+| Pause | Pause button | P or Esc | Start |
 
-♫ turns the music off and on, and ✕ saves your place and silences the game.
+**Music** turns the music off and on, and **Leave** saves your place and silences the game.
 **Options** sets sound, button size, which side the jump button is on, and
 Jordie's outfit.
 
@@ -52,7 +56,7 @@ Jordie's outfit.
 Your settings and the farthest land you reached are saved in the browser.
 
 The top ten scores are shared by everyone who plays at the address above, with
-the name they typed. The list is public: it is kept in
+the name they typed: after a game, type your name and tap **Add my score**. The list is public: it is kept in
 [scores.json](../../blob/scores/scores.json) in this repository.
 
 From December 1 to Christmas Day the game dresses up for Christmas.

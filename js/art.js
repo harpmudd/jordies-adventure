@@ -74,7 +74,7 @@
   }
 
   /* things on the cached backdrop that move: filled in while a screen is painted, drawn each frame by live() */
-  let scene = { lights: [], smoke: [], windmill: null, falls: null };
+  let scene = { lights: [], smoke: [], windmill: null, falls: null, birds: [] };
   const BULBS = [['#ff6b6b', 'rgba(255,90,90,.9)'], ['#ffd65a', 'rgba(255,210,90,.9)'], ['#7dff9a', 'rgba(110,255,150,.9)'], ['#7cc8ff', 'rgba(110,190,255,.9)']];
   /* a string of Christmas lights hanging in a gentle sag from (x0,y0) to (x1,y1) */
   function stringLights(c, x0, y0, x1, y1, sag, n) {
@@ -116,11 +116,68 @@
     };
   }
   function sky(c, stops) { c.fillStyle = lin(c, 0, 0, 0, GY, stops); c.fillRect(0, 0, W, H); }
-  /* a painted cloud: lit top over a shaded belly */
+  /* a smooth closed curve through the midpoints of a ring of points: an organic shape with no seams */
+  function smooth(c, pts) {
+    const n = pts.length / 2, mx = (i) => (pts[(i % n) * 2] + pts[((i + 1) % n) * 2]) / 2, my = (i) => (pts[(i % n) * 2 + 1] + pts[((i + 1) % n) * 2 + 1]) / 2;
+    c.beginPath();
+    c.moveTo(mx(0), my(0));
+    for (let i = 1; i <= n; i++) c.quadraticCurveTo(pts[(i % n) * 2], pts[(i % n) * 2 + 1], mx(i), my(i));
+    c.closePath();
+  }
+  /* a lumpy ring of points around an ellipse */
+  function lumps(r, cx, cy, rx, ry, n, jag) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU - Math.PI / 2, k = 1 - jag * r();
+      pts.push(cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k);
+    }
+    return pts;
+  }
+  /* a painted cloud: one long flat-bottomed shape, a lit top over a shaded belly */
   function cloud(c, x, y, s, top, belly) {
-    const puffs = [[-15, 1, 8], [-6, -3, 10], [5, -4, 11], [15, 0, 8], [0, 2, 12]];
-    puffs.forEach(([dx, dy, r]) => oval(c, x + dx * s, y + (dy + 2) * s, r * s, r * 0.7 * s, belly));
-    puffs.forEach(([dx, dy, r]) => oval(c, x + dx * s, y + dy * s, r * s * 0.95, r * 0.66 * s, top));
+    const shape = (dy) => {
+      c.beginPath();
+      c.moveTo(x - 22 * s, y + 4 * s + dy);
+      c.bezierCurveTo(x - 24 * s, y - 1 * s + dy, x - 17 * s, y - 4 * s + dy, x - 11 * s, y - 2.5 * s + dy);
+      c.bezierCurveTo(x - 9 * s, y - 9 * s + dy, x + 1 * s, y - 11 * s + dy, x + 5 * s, y - 5 * s + dy);
+      c.bezierCurveTo(x + 9 * s, y - 9 * s + dy, x + 18 * s, y - 6 * s + dy, x + 17 * s, y - 0.5 * s + dy);
+      c.bezierCurveTo(x + 23 * s, y - 0.5 * s + dy, x + 25 * s, y + 4 * s + dy, x + 21 * s, y + 4 * s + dy);
+      c.closePath();
+    };
+    shape(0);
+    c.fillStyle = belly;
+    c.fill();
+    c.save();
+    c.clip();
+    shape(-2.2 * s);
+    c.fillStyle = top;
+    c.fill();
+    c.restore();
+  }
+  /* a leafy crown: one shape, a shaded underside, light catching the upper left, a few leaf marks */
+  function canopy(c, r, cx, cy, rx, ry, cols) {
+    const pts = lumps(r, cx, cy, rx, ry, 9, 0.22);
+    smooth(c, pts);
+    c.fillStyle = cols[0];
+    c.fill();
+    c.save();
+    c.clip();
+    smooth(c, lumps(r, cx + rx * 0.25, cy + ry * 0.55, rx * 1.05, ry * 0.75, 8, 0.2));
+    c.fillStyle = cols[2] || 'rgba(30,50,40,.3)';
+    c.fill();
+    smooth(c, lumps(r, cx - rx * 0.3, cy - ry * 0.35, rx * 0.55, ry * 0.45, 7, 0.25));
+    c.fillStyle = cols[1];
+    c.fill();
+    if (XMAS) {
+      smooth(c, lumps(r, cx, cy - ry * 1.1, rx * 1.1, ry * 0.55, 9, 0.15));
+      c.fillStyle = 'rgba(244,248,255,.85)';
+      c.fill();
+    }
+    c.restore();
+    for (let i = 0; i < 5; i++) {
+      const lx = cx + (r() - 0.5) * rx * 1.2, ly = cy + (r() - 0.3) * ry;
+      line(c, [lx - 1.4, ly - 1, lx, ly + 0.4, lx + 1.4, ly - 1], 'rgba(20,40,25,.22)', 0.5);
+    }
   }
   function pine(c, x, base, h, color) {
     for (let i = 0; i < 3; i++) {
@@ -131,11 +188,9 @@
   }
   function broadTree(c, r, x, base, h, trunk, leaves) {
     poly(c, [x - h * 0.07, base, x - h * 0.035, base - h * 0.6, x + h * 0.035, base - h * 0.6, x + h * 0.08, base], trunk);
-    for (let i = 0; i < 9; i++) {
-      const lx = x + (r() - 0.5) * h * 0.7, ly = base - h * 0.65 - r() * h * 0.3, lr = h * (0.13 + r() * 0.1);
-      circle(c, lx, ly, lr, leaves[i % leaves.length]);
-      if (XMAS) oval(c, lx, ly - lr * 0.62, lr * 0.7, lr * 0.32, 'rgba(244,248,255,.7)');
-    }
+    line(c, [x, base - h * 0.45, x - h * 0.16, base - h * 0.66], trunk, h * 0.035);
+    line(c, [x + h * 0.01, base - h * 0.5, x + h * 0.18, base - h * 0.7], trunk, h * 0.03);
+    canopy(c, r, x + (r() - 0.5) * h * 0.08, base - h * 0.76, h * 0.42, h * 0.28, [leaves[0], leaves[1] || leaves[0], 'rgba(25,45,35,.28)']);
   }
 
   /* the Squirrel Keep on the skyline: it grows as the journey nears it */
@@ -233,7 +288,7 @@
     : [{ glow: 'rgba(90,230,255,.3)', light: '#b8f4ff', dark: '#3aa6c8' }, { glow: 'rgba(255,130,230,.3)', light: '#ffc4f2', dark: '#b8549e' }];
 
   const BACKDROP = {
-    village(c, r) {
+    village(c, r, n) {
       sky(c, ['#3d5a8f', '#8d78ab', '#eaa08c', '#ffdca2']);
       if (XMAS) for (let i = 0; i < 26; i++) circle(c, r() * W, r() * 60, 0.35 + r() * 0.5, 'rgba(255,250,230,.8)');
       halo(c, 250, 116, 110, 'rgba(255,226,160,.8)');
@@ -250,6 +305,8 @@
       treeHouse(c, 42, GY, 1.15);
       treeHouse(c, 106, GY, 0.8);
       treeHouse(c, 282, GY, 0.95);
+      // cardinals perched on the rooftops (no hawks fly in Acorn Hollow)
+      scene.birds.push({ x: 33, y: GY - 68.6, dir: 1 }, n === 0 ? { x: 157, y: GY - 26.4, dir: -1 } : { x: 290, y: GY - 56.5, dir: -1 });
     },
 
     woods(c, r, n) {
@@ -305,6 +362,12 @@
           lin(c, x - w / 2, 0, x + w / 2, 0, ['#3a2c24', '#1d1612']));
         for (let i = 0; i < 4; i++) { const bx = x - w / 2 + 2 + r() * (w - 4); line(c, [bx, 10 + r() * 30, bx + (r() - 0.5) * 2, 70 + r() * 70], 'rgba(0,0,0,.25)', 0.7); }
         if (XMAS) line(c, [x - w / 2 + 0.5, 20, x - w / 2 + 0.5, 150], 'rgba(244,248,255,.4)', 1);
+        if (x === trunks[0]) {
+          // a bare branch high up, well above where the hawks fly, with a cardinal on it
+          line(c, [x + w / 2 - 1, 50, x + w / 2 + 9, 45, x + w / 2 + 16, 44], '#2a201a', 1.6);
+          if (XMAS) line(c, [x + w / 2, 48.6, x + w / 2 + 15, 42.8], SNOW, 0.8);
+          scene.birds.push({ x: x + w / 2 + 11, y: 44.6, dir: 1 });
+        }
       });
       if (mark === 0) {
         // the hollow oak, someone's home: a lit door and a round window
@@ -323,11 +386,23 @@
         if (XMAS) stringLights(c, x - 13, GY - 24, x + 13, GY - 24, -9, 7);
       }
       // canopy overhead
-      for (let i = 0; i < 46; i++) {
-        const x = r() * W, y = r() * 30 - 10, rr = 8 + r() * 13;
-        circle(c, x, y, rr, ['#10342c', '#17443a', '#0d2a25'][i % 3]);
-        if (XMAS && r() < 0.5) oval(c, x, y - rr * 0.55, rr * 0.6, rr * 0.25, 'rgba(244,248,255,.55)');
-      }
+      // three layers of leaves hanging in a ragged edge, darkest nearest
+      [['#1d4a3e', 30, 12], ['#15392f', 22, 10], ['#0d2a25', 14, 9]].forEach(([col, base, amp], layer) => {
+        c.beginPath();
+        c.moveTo(-12, -10);
+        let px = -12, py = base;
+        c.lineTo(px, py);
+        for (let x = -12; x <= W + 24; x += 12 + layer * 3) {
+          const ny = base - r() * amp, tip = base + 3 + r() * amp * 0.6;
+          c.quadraticCurveTo(x + 3, tip, x + 6, ny + 4);   // a hanging point of leaves
+          c.quadraticCurveTo(x + 9, ny, x + 12 + layer * 3, ny + 2);
+          px = x; py = ny;
+        }
+        c.lineTo(W + 24, -10);
+        c.closePath();
+        c.fillStyle = col;
+        c.fill();
+      });
     },
 
     fields(c, r, n, total) {
@@ -367,7 +442,8 @@
       // hedgerows between the fields
       for (let i = 0; i < 9; i++) {
         const x0 = -30 + i * 42, sl = 14 + (i % 3) * 6;
-        for (let k = 0; k < 24; k++) circle(c, x0 - sl * (k / 24), 96 + (GY - 96) * (k / 24), 1.5 + (k % 3) * 0.3, XMAS ? '#8fa486' : '#5d7a35');
+        line(c, [x0, 96, x0 - sl * 0.5, 96 + (GY - 96) * 0.5, x0 - sl, GY], XMAS ? '#8fa486' : '#5d7a35', 2.6);
+        line(c, [x0 + 0.6, 96, x0 - sl * 0.5 + 0.6, 96 + (GY - 96) * 0.5], XMAS ? 'rgba(244,248,255,.7)' : 'rgba(150,190,90,.6)', 0.8);
       }
       c.restore();
       if (mark === 0) {
@@ -443,10 +519,13 @@
         crystals(c, x + w * 0.4, 76 + i * 10, 0.55, GEMS[i % GEMS.length]);
       });
       const floor = ridge(c, r, 150, 18, 22, '#2d2559');
+      // gems near the path are kept faint, so nothing pointed in the scenery looks like the floor spikes
+      c.globalAlpha = 0.5;
       for (let i = 0; i < 5; i++) {
         const x = 20 + i * 70 + r() * 30;
         crystals(c, x, floor(x) + 2, 0.55 + r() * 0.3, GEMS[i % GEMS.length]);
       }
+      c.globalAlpha = 1;
       for (let i = 0; i < 22; i++) {
         const x = i * 16 + r() * 10, h = 12 + r() * 30;
         poly(c, [x - 8 - r() * 5, -4, x, h, x + 8 + r() * 5, -4], i % 2 ? '#0d0a20' : '#171231');
@@ -467,6 +546,10 @@
         box(c, x - 11, 6, 22, 5, 1.5, '#6a5c80');
         line(c, [x - 4, 12, x - 4, GY], 'rgba(255,255,255,.07)', 1.5);
       });
+      // the torches' warm pools of light are painted once here; only their flames move
+      c.globalCompositeOperation = 'lighter';
+      [22, 190, 306].forEach((x) => halo(c, x, 104, 35, 'rgba(255,140,50,.24)'));
+      c.globalCompositeOperation = 'source-over';
       const windows = hall ? [50, 170, 270] : [40, 280];
       windows.forEach((x) => {
         c.beginPath();
@@ -498,11 +581,7 @@
         poly(c, [x - 9, 14, x + 9, 14, x + 9, 58, x, 51, x - 9, 58], '#7c2745');
         line(c, [x - 9, 15, x + 9, 15], '#f6c86a', 1);
         // the King's crest: a little squirrel on the banner
-        circle(c, x + 3.4, 30, 3.2, '#d8894a');
-        circle(c, x + 2.4, 34, 2.4, '#d8894a');
-        oval(c, x - 0.6, 33.6, 3, 3.8, '#c9763a');
-        circle(c, x - 1.6, 28.4, 2.6, '#c9763a');
-        poly(c, [x - 3.6, 26.4, x - 3.8, 22.6, x - 1.8, 24.6, x - 0.6, 22.2, x + 0.4, 26], '#ffd25a');
+        squirrel(c, x - 1.6, 40, 0, 0.34);
         if (XMAS) {
           c.beginPath();
           c.arc(x, 74, 6.5, 0, TAU);
@@ -520,7 +599,7 @@
         box(c, x - 22, 25, 44, 64, 1, '#3f5a8a');
         box(c, x - 19, 28, 38, 58, 1, '#5274a8');
         for (let i = 0; i < 9; i++) line(c, [x - 20 + i * 5, 89, x - 20 + i * 5, 93], '#f6c86a', 1);
-        squirrel(c, x - 5, 70, 0, 1.05);
+        squirrel(c, x - 4, 72, 0, 0.88);
       }
       if (XMAS) {
         // garland swags with lights, high on the wall
@@ -672,19 +751,21 @@
       for (let i = 0; i < 6; i++) oval(c, cx + (r() - 0.5) * w * 0.55, GY - 3 - r() * h * 0.55, 1.4, 0.9, 'rgba(255,220,170,.35)');
       for (let i = 0; i < 6; i++) circle(c, cx + (r() - 0.5) * w * 0.6, GY - 2 - r() * h * 0.6, 0.7, '#3f2818');
     } else if (z.kind === 'bramble') {
-      for (let i = 0; i < w / 4; i++) {
+      // a dark tangle of thorny canes, with pale thorns and red berries: plainly prickly on any ground
+      for (let i = 0; i < w / 3.5; i++) {
         const bx = x + 2 + r() * (w - 4);
-        line(c, [bx, GY, bx + (r() - 0.5) * 10, GY - h * (0.5 + r() * 0.5), bx + (r() - 0.5) * 12, GY - h * 0.4], '#4b2a3b', 1.4);
+        line(c, [bx, GY + 1, bx + (r() - 0.5) * 10, GY - h * (0.55 + r() * 0.45), bx + (r() - 0.5) * 12, GY - h * 0.35], i % 2 ? '#3e1a30' : '#5a2442', 1.9);
       }
-      for (let i = 0; i < w / 2.2; i++) {
-        const bx = x + 1 + r() * (w - 2), by = GY - r() * h;
-        poly(c, [bx - 1.4, by + 1, bx + (r() - 0.5) * 3, by - 3, bx + 1.4, by + 1], '#d9b7a0');
+      for (let i = 0; i < w / 2; i++) {
+        const bx = x + 1.5 + r() * (w - 3), by = GY - 1 - r() * (h - 1), a = r() * TAU;
+        poly(c, [bx - Math.sin(a) * 1.1, by + Math.cos(a) * 1.1, bx + Math.cos(a) * 3, by + Math.sin(a) * 3, bx + Math.sin(a) * 1.1, by - Math.cos(a) * 1.1], '#fff0dc');
       }
-      for (let i = 0; i < w / 8; i++) circle(c, x + 3 + r() * (w - 6), GY - 2 - r() * (h - 4), 1, '#7a3a8a');
+      for (let i = 0; i < w / 7; i++) circle(c, x + 3 + r() * (w - 6), GY - 2 - r() * (h - 4), 1.2, '#e0283c');
     } else if (z.kind === 'spikes') {
       [[-0.5, 0.6], [w * 0.55, 0.7], [w * 0.1, 1]].forEach(([dx, s]) => {
         const bx = x + dx, bw = w * 0.62;
-        poly(c, [bx, GY + 1, bx + bw / 2, GY - h * s, bx + bw, GY + 1], lin(c, bx, 0, bx + bw, 0, ['#d6d0ff', '#8177b8', '#453c74']));
+        poly(c, [bx, GY + 1, bx + bw / 2, GY - h * s, bx + bw, GY + 1], lin(c, bx, 0, bx + bw, 0, ['#ffffff', '#c6bdff', '#6a5cb8']));
+        line(c, [bx + bw * 0.38, GY - 1, bx + bw / 2 - 0.3, GY - h * s + 3], 'rgba(255,255,255,.9)', 0.6);
       });
     } else if (z.kind === 'candles') {
       box(c, x, GY - 3, w, 3, 1, '#b99335');
@@ -713,21 +794,11 @@
     const r = rng(idx * 977 + 31 + land.id.length * 57);
     let n = 0, total = 0;
     route.forEach((e, i) => { if (e.land === land) { total++; if (i < idx) n++; } });
-    scene = { lights: [], smoke: [], windmill: null, falls: null };
+    scene = { lights: [], smoke: [], windmill: null, falls: null, birds: [] };
     c.setTransform(scale, 0, 0, scale, 0, 0);
     BACKDROP[land.id](c, r, n, total, !!screen.goal);
-    soften(c, r, land.id);
-    screen.pits.forEach((p) => {
-      c.fillStyle = lin(c, 0, GY, 0, H, ['rgba(10,6,20,.55)', '#05030a']);
-      c.fillRect(p.x, GY, p.w, H - GY);
-    });
-    solids.forEach((s) => {
-      // the outline box stops at the picture edge so long ground pieces stay cheap
-      const x0 = Math.max(-4, s.x), x1 = Math.min(W + 4, s.x + s.w);
-      inked(c, scale, x0 - 3, s.y - 6, x1 - x0 + 6, (s.thin ? 22 : H + 4 - s.y) + 6, (k) => paintSolid(k, r, land.id, s), { width: 0.6, shade: 0.35 });
-    });
-    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z)));
     if (screen.sign) {
+      // the signpost stands back in the scenery, softer than the fence ahead, so it never reads as a hurdle
       inked(c, scale, 132, GY - 32, 44, 34, (k) => {
         box(k, 150, GY - 17, 2.5, 17, 1, '#6b4428');
         poly(k, [138, GY - 25, 162, GY - 25, 169, GY - 20, 162, GY - 15, 138, GY - 15], '#c49258');
@@ -736,8 +807,20 @@
         k.font = 'bold 6px Georgia, serif';
         k.textAlign = 'center';
         k.fillText('KEEP', 151, GY - 17.7);
-      }, { width: 0.5, shade: 0.5 });
+      }, { width: 0.4, shade: 0.5, ink: 'rgba(36,20,42,.5)' });
     }
+    soften(c, r, land.id);
+    screen.pits.forEach((p) => {
+      c.fillStyle = lin(c, 0, GY, 0, H, ['rgba(10,6,20,.7)', '#05030a']);
+      c.fillRect(p.x, GY, p.w, H - GY);
+    });
+    solids.forEach((s) => {
+      // the outline box stops at the picture edge so long ground pieces stay cheap
+      const x0 = Math.max(-4, s.x), x1 = Math.min(W + 4, s.x + s.w);
+      inked(c, scale, x0 - 3, s.y - 6, x1 - x0 + 6, (s.thin ? 22 : H + 4 - s.y) + 6, (k) => paintSolid(k, r, land.id, s), { width: 0.85, shade: 0.35 });
+    });
+    // hazards: a heavy ink line and a pale rim, so they stand clear on light snow and dark caves alike
+    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z), { width: 1, rim: 'rgba(255,246,222,.75)', rimWidth: 0.7 }));
     finish(c, scale, land.id);
   }
 
@@ -940,40 +1023,226 @@
   }
 
   /* the Squirrel King: round, vain, enormous tail, crown and a royal cape that spreads when he leaps */
+  /* an edge of fur: concave arcs meeting in little points, so a shape reads as tufted, not puffy.
+     pts run with the shape's inside on their left. */
+  function furEdge(c, pts, depth) {
+    for (let i = 2; i < pts.length; i += 2) {
+      const x0 = pts[i - 2], y0 = pts[i - 1], x1 = pts[i], y1 = pts[i + 1];
+      const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1;
+      c.quadraticCurveTo((x0 + x1) / 2 + dy / l * depth, (y0 + y1) / 2 - dx / l * depth, x1, y1);
+    }
+  }
+  /* the Squirrel King: vain, a great plumed tail, crown and an ermine-trimmed cape that spreads when he leaps.
+     Faces left; (x,y) is his middle, feet at about +10. */
   function squirrel(c, x, y, t, s, o) {
     o = o || {};
     c.save();
     c.translate(x, y);
     c.scale(s, s);
-    const b = Math.sin(t * 2.4);
+    const b = Math.sin(t * 2.4), sw = Math.sin(t * 3.1) * 1.6;
     const flap = o.flap ? Math.sin(t * 14) : b * 0.25;
-    const fur = '#b4622c', dark = '#8a451d', cream = '#f7dfb8';
-    // tail: a big curl of overlapping puffs
-    [[11, 1, 6], [17, -4, 7.5], [20, -13, 8], [17, -22, 7.5], [10, -25, 5.5]].forEach(([tx, ty, r], i) => circle(c, tx + b * i * 0.3, ty, r, dark));
-    [[11, 1, 4], [17, -4, 5], [20, -13, 5.4], [17, -22, 5], [11, -25, 3.4]].forEach(([tx, ty, r], i) => circle(c, tx + b * i * 0.3, ty, r, '#d8894a'));
-    // cape
-    const out = o.flap ? 9 + flap * 3 : 0;
-    poly(c, [-6, -13, 5, -13, 12 + out, 6 - out * 0.7, 6 + out * 0.5, 8 - out * 0.3, -2, 4], '#b02f40');
-    line(c, [12 + out, 6 - out * 0.7, 6 + out * 0.5, 8 - out * 0.3, -2, 4], '#f6f3ec', 2);
-    oval(c, -3, 9, 4.4, 2.2, dark); oval(c, 5, 9, 4.4, 2.2, dark);
-    oval(c, 0, -3, 9.5, 11, fur);
-    oval(c, -3, -1, 5.4, 8, cream);
-    // paws holding an acorn
-    oval(c, -6, -3, 3, 3.6, '#e9ad5e'); oval(c, -6, -6, 3.8, 2.2, '#6d4020');
-    line(c, [-1, -7, -5, -3], dark, 2.6);
+    const fur = '#b65f2a', dark = '#73351a', light = '#e7a15c', cream = '#f8e4c0', brow = '#3a1a10';
+    // tail: one plume rising behind him and curling forward at the tip, edged with tufts
+    c.beginPath();
+    c.moveTo(3, 7);
+    furEdge(c, [3, 7, 9, 9, 15, 9, 20, 7, 25, 3, 29, -3, 31 + sw * 0.2, -9, 32 + sw * 0.3, -15, 31 + sw * 0.5, -21, 29 + sw * 0.6, -27, 26 + sw * 0.8, -32, 21 + sw, -35.5, 15 + sw, -37, 9 + sw, -35.5, 4 + sw, -31], 1.6);
+    c.quadraticCurveTo(2 + sw, -27, 6 + sw, -25);
+    c.bezierCurveTo(12 + sw, -24, 15 + sw * 0.6, -29, 19 + sw * 0.6, -23);
+    c.bezierCurveTo(22, -16, 21, -6, 15, -1);
+    c.bezierCurveTo(11, 2, 7, 1, 3, 7);
+    c.fillStyle = fur;
+    c.fill();
+    // the plume's shaded underside, as one flat shape (no gradients: he is drawn every frame)
+    c.beginPath(); c.moveTo(5, 5); c.bezierCurveTo(14, 8, 24, 2, 27, -8); c.bezierCurveTo(24, -2, 16, 3, 7, 1); c.closePath(); c.fillStyle = dark; c.fill();
+    c.beginPath(); c.moveTo(12 + sw, -34); c.bezierCurveTo(20 + sw, -35, 27 + sw * 0.7, -28, 28 + sw * 0.5, -18); c.bezierCurveTo(25 + sw * 0.6, -25, 20 + sw, -31, 12 + sw, -34); c.fillStyle = light; c.fill();
+    // fur strokes following the plume
+    c.lineCap = 'round';
+    [[17, 4, 23, -2, 25, -9], [23, -12, 25, -20, 23, -27], [18, -31, 13, -33, 8, -31], [26, -2, 28, -9, 28, -16]].forEach((p, i) => {
+      c.beginPath(); c.moveTo(p[0] + (i ? sw * 0.5 : 0), p[1]); c.quadraticCurveTo(p[2] + sw * 0.6, p[3], p[4] + sw * 0.8, p[5]);
+      c.strokeStyle = i === 3 ? 'rgba(255,214,160,.7)' : 'rgba(80,32,12,.55)'; c.lineWidth = 0.9; c.stroke();
+    });
+    line(c, [20 + sw * 0.6, -14, 22 + sw * 0.7, -22, 18 + sw * 0.9, -28], 'rgba(255,214,160,.55)', 1.2);
+    // royal cape behind the body: flows back, and spreads out like wings when he leaps
+    const out = o.flap ? 9 + flap * 3 : 3 + b * 0.6;
+    c.beginPath();
+    c.moveTo(-6, -12);
+    c.quadraticCurveTo(1, -16, 5, -12);
+    c.bezierCurveTo(9 + out * 0.6, -6 - out * 0.4, 13 + out, 2 - out * 0.7, 13 + out, 8 - out * 0.5);
+    c.quadraticCurveTo(10 + out * 0.6, 6 - out * 0.3, 8 + out * 0.4, 10 - out * 0.2);
+    c.quadraticCurveTo(5, 7.5, 1, 10);
+    c.lineTo(-3, 5);
+    c.closePath();
+    c.fillStyle = '#b02f40';
+    c.fill();
+    line(c, [2, -10, 6 + out * 0.4, -2, 8 + out * 0.5, 6], 'rgba(60,10,20,.45)', 0.8);
+    // ermine hem with its little black tails
+    c.beginPath();
+    c.moveTo(13 + out, 8 - out * 0.5);
+    c.quadraticCurveTo(10 + out * 0.6, 6 - out * 0.3, 8 + out * 0.4, 10 - out * 0.2);
+    c.quadraticCurveTo(5, 7.5, 1, 10);
+    c.strokeStyle = '#fbf6ec'; c.lineWidth = 2.4; c.stroke();
+    [[10.5 + out * 0.7, 8 - out * 0.3], [5, 8.6]].forEach(([ex, ey]) => line(c, [ex, ey - 0.4, ex, ey + 0.8], '#2a1526', 0.7));
+    // feet and haunch
+    oval(c, -5, 9.6, 3.8, 1.6, dark, -0.1);
+    oval(c, 5.5, 9.6, 4.2, 1.7, dark, 0.05);
+    // body: a pear with a cream front
+    c.beginPath();
+    c.moveTo(-4, -14);
+    c.bezierCurveTo(-11, -10, -11, 4, -6, 8.5);
+    c.bezierCurveTo(-1, 10.5, 8, 10, 9, 3);
+    c.bezierCurveTo(10, -4, 6, -12, 0, -15);
+    c.closePath();
+    c.fillStyle = fur;
+    c.fill();
+    c.beginPath();
+    c.moveTo(-5, -11);
+    c.bezierCurveTo(-10, -6, -9.5, 4, -4.5, 7.5);
+    c.bezierCurveTo(-1.5, 8.5, 0.5, 4, -0.5, -2);
+    c.bezierCurveTo(-1, -7, -2.5, -10, -5, -11);
+    c.fillStyle = cream;
+    c.fill();
+    c.beginPath(); c.arc(4.5, 3.5, 5, -2.2, 0.9); c.strokeStyle = 'rgba(70,28,10,.5)'; c.lineWidth = 0.8; c.stroke();
+    // paws clutching his acorn
+    line(c, [-1, -9, -4, -5.5, -7.5, -4.5], dark, 2.4);
+    c.beginPath();
+    c.moveTo(-11.5, -4.8); c.bezierCurveTo(-11.8, -1, -9.6, 1.6, -8, 1.9); c.bezierCurveTo(-6.4, 1.6, -4.4, -1, -4.6, -4.8); c.closePath();
+    c.fillStyle = '#e8ad62'; c.fill();
+    c.beginPath();
+    c.moveTo(-12.2, -4.4); c.quadraticCurveTo(-8, -9.4, -3.8, -4.4); c.closePath();
+    c.fillStyle = '#6a3c1c'; c.fill();
+    line(c, [-8, -7.6, -7.4, -9.6], '#4a2610', 0.9);
+    oval(c, -6.4, -4.4, 1.5, 1.2, light);
+    // head, bobbing with his pride
+    c.translate(0, b);
+    // far ear, then near ear with a tuft
+    poly(c, [-2.4, -24, 1.2, -31.5, 2.4, -22], dark);
+    c.beginPath();
+    c.moveTo(-8.5, -25); c.quadraticCurveTo(-8, -31, -5.6, -34.5); c.lineTo(-4.6, -32); c.lineTo(-3.4, -34);
+    c.quadraticCurveTo(-2.6, -28, -3, -24.5); c.closePath();
+    c.fillStyle = fur; c.fill();
+    poly(c, [-7, -26, -5.4, -31.4, -4.2, -26.4], '#e88a7c');
+    c.beginPath();
+    c.moveTo(1, -18);
+    c.bezierCurveTo(1.5, -24, -3, -27.5, -8, -26.5);
+    c.bezierCurveTo(-12, -25.5, -14.5, -21.5, -17, -18.2);
+    c.bezierCurveTo(-18.8, -16, -17.4, -12.6, -14.2, -12.6);
+    c.bezierCurveTo(-11, -12.2, -9, -10.2, -6, -10.2);
+    c.bezierCurveTo(-2, -10.2, 0.6, -13, 1, -18);
+    c.closePath();
+    c.fillStyle = fur;
+    c.fill();
+    // cream muzzle and cheek
+    c.beginPath();
+    c.moveTo(-17, -17.4);
+    c.bezierCurveTo(-13, -17.6, -9.5, -15.6, -6.8, -11);
+    c.bezierCurveTo(-9.6, -11.4, -12.6, -12.2, -14.4, -12.7);
+    c.bezierCurveTo(-17, -13, -18.3, -15.4, -17, -17.4);
+    c.fillStyle = cream; c.fill();
+    oval(c, -4.4, -14.6, 1.8, 1.1, 'rgba(255,120,130,.45)');
+    // nose, buck teeth and a smug little smile
+    oval(c, -17.6, -17.2, 1.2, 0.95, '#2a1526');
+    box(c, -15.6, -12.9, 1.8, 2.1, 0.4, '#ffffff');
+    line(c, [-15.8, -13.1, -13.6, -12.6, -11.6, -13.6], brow, 0.6);
+    // whiskers
+    [[-1.6], [0], [1.6]].forEach(([d]) => line(c, [-16, -15.6 + d * 0.4, -20.5, -16.4 + d * 1.2], 'rgba(60,30,20,.55)', 0.35));
+    // a proud, half-lidded eye and a high arched brow
+    c.beginPath();
+    c.moveTo(-12.2, -19.3); c.quadraticCurveTo(-9.6, -22.6, -6.6, -19.8); c.quadraticCurveTo(-9.4, -17.4, -12.2, -19.3);
+    c.fillStyle = '#ffffff'; c.fill();
+    circle(c, -10, -19.6, 1.35, '#1a0e0a');
+    circle(c, -10.4, -20.1, 0.4, '#ffffff');
+    c.beginPath();
+    c.moveTo(-12.6, -19.6); c.quadraticCurveTo(-9.6, -22.9, -6.2, -20.2); c.quadraticCurveTo(-9.4, -20.8, -12.6, -19.6);
+    c.fillStyle = fur; c.fill();
+    line(c, [-12.6, -19.6, -9.6, -20.6, -6.4, -20.1], brow, 0.7);
+    line(c, [-13, -22.6, -10, -24.6, -6.6, -23.4], brow, 0.9);
+    // crown: tilted at a rakish angle, with jewels
+    c.save();
+    c.translate(-5.5, -26.4);
+    c.rotate(-0.12);
+    c.beginPath();
+    c.moveTo(-5.8, 0.6); c.lineTo(-6.4, -6.4); c.lineTo(-3.4, -3.4); c.lineTo(-0.2, -8.4); c.lineTo(3, -3.4); c.lineTo(6, -6.4); c.lineTo(5.6, 0.6); c.closePath();
+    c.fillStyle = '#ffcf4a';
+    c.fill();
+    line(c, [-5.8, -0.8, 5.6, -0.8], '#b8781a', 0.6);
+    line(c, [-5.2, -1.6, -5.6, -5.2], '#fff4c0', 0.6);
+    [[-6.4, -6.4], [-0.2, -8.4], [6, -6.4]].forEach(([px, py]) => circle(c, px, py, 0.8, '#fff3c0'));
+    oval(c, -0.1, -2.6, 1.2, 1.5, '#d8343f');
+    circle(c, -3.6, -1.9, 0.7, '#3a7ad8');
+    circle(c, 3.4, -1.9, 0.7, '#3a9a58');
+    if (XMAS) { box(c, -6.6, -0.2, 12.8, 2.2, 1.1, '#ffffff'); circle(c, -0.2, -9.4, 1.3, '#ffffff'); }
+    c.restore();
+    c.restore();
+  }
+
+  /* a cardinal: a crested red songbird, perched, hopping or fluttering. Faces right unless dir = -1. (x,y) = feet */
+  function cardinal(c, x, y, t, s, o) {
+    o = o || {};
+    c.save();
+    c.translate(x, y);
+    c.scale(s * (o.dir || 1), s);
+    const fly = !!o.fly, peck = !fly && (t % 3.2) > 2.7 ? Math.sin(((t % 3.2) - 2.7) * 12) * 0.35 : 0;
+    const red = o.hen ? '#c98a5a' : '#d8262f', deep = o.hen ? '#8e5a36' : '#93141f';
+    if (!fly) { line(c, [-0.8, 0, -1.2, -2.6], '#6a4a3a', 0.6); line(c, [1, 0, 0.8, -2.6], '#6a4a3a', 0.6); }
+    c.rotate(fly ? -0.15 : peck);
+    // tail
+    poly(c, [-3, -4.6, -8.6, -2.6, -8.8, -1.2, -3.4, -3.2], deep);
+    // body: a teardrop with a pointed tail end
+    c.beginPath();
+    c.moveTo(-4.4, -4); c.bezierCurveTo(-2.6, -1.4, 2.6, -1.4, 3.6, -4.4);
+    c.bezierCurveTo(4.6, -7.6, 3.2, -9.8, 1.4, -9.8);
+    c.bezierCurveTo(-0.8, -9.8, -2.4, -7.2, -4.4, -4);
+    c.fillStyle = red; c.fill();
+    // crest
+    poly(c, [0.4, -9.4, -1.4, -12.6, 2, -10, 2.4, -9.2], red);
+    // black mask and a stout orange beak
+    poly(c, [2.1, -8.8, 4.4, -7.4, 3, -6, 1.6, -7.2], o.hen ? '#5a3a2a' : '#1c0e10');
+    poly(c, [3.6, -8.4, 6, -7.4, 3.8, -6.3], '#ff9a2e');
+    circle(c, 2.5, -8.2, 0.45, o.hen ? '#1c0e10' : '#ffffff');
+    // wing: folded, or beating
+    if (fly) {
+      const f = Math.sin(t * 22);
+      poly(c, [-2.2, -6.4, 1.6, -6.6, -1.2 - f, -11 - f * 3.4, -4 - f, -9.4 - f * 3], deep);
+    } else {
+      c.beginPath(); c.moveTo(-2.8, -6.4); c.quadraticCurveTo(0.6, -7.4, 2.2, -5.6); c.quadraticCurveTo(-0.6, -3.4, -4, -3.8); c.closePath();
+      c.fillStyle = deep; c.fill();
+    }
+    c.restore();
+  }
+
+  /* a chipmunk: small, striped, no crown and no cape, peeking up and waving. Faces right unless dir = -1. (x,y) = feet */
+  function chipmunk(c, x, y, t, s, o) {
+    o = o || {};
+    c.save();
+    c.translate(x, y);
+    c.scale(s * (o.dir || 1), s);
+    const brown = '#a8693a', back = '#6a3a1e', pale = '#f6dcb4';
+    // a thin upright tail, not the King's great plume
+    c.beginPath();
+    c.moveTo(-3, -1); c.quadraticCurveTo(-8.5, -3, -7.4, -10.5 + Math.sin(t * 6) * 0.6); c.quadraticCurveTo(-6.4, -12.6, -5.4, -10.6);
+    c.quadraticCurveTo(-6, -4.6, -1.6, -2.2); c.closePath();
+    c.fillStyle = back; c.fill();
+    // body sitting up
+    c.beginPath();
+    c.moveTo(-3.6, 0); c.bezierCurveTo(-4.6, -5, -2.6, -9, 0.4, -9); c.bezierCurveTo(3.4, -9, 4.2, -4, 3.2, 0); c.closePath();
+    c.fillStyle = brown; c.fill();
+    c.beginPath(); c.moveTo(-0.6, -0.2); c.bezierCurveTo(-1.2, -4, 0.2, -7, 1.8, -7); c.bezierCurveTo(3.2, -6, 3.2, -2.5, 2.6, -0.2); c.closePath();
+    c.fillStyle = pale; c.fill();
+    // the stripes down the back: what makes him a chipmunk
+    line(c, [-1.2, -8.6, -3, -4.6, -3.2, -1], '#2a160c', 0.7);
+    line(c, [-2.3, -8, -3.9, -4.6], pale, 0.5);
     // head
-    poly(c, [-10, -22 + b, -9.5, -31 + b, -5, -24 + b], fur);
-    poly(c, [-3, -23 + b, 1.5, -31 + b, 2.5, -21 + b], fur);
-    circle(c, -5, -17 + b, 8, fur);
-    oval(c, -10, -14.5 + b, 5, 4, cream);
-    circle(c, -14.6, -15.6 + b, 1.4, '#2a1526');
-    circle(c, -7.5, -19 + b, 2.3, '#ffffff'); circle(c, -8, -18.8 + b, 1.3, '#140c08'); circle(c, -8.4, -19.4 + b, 0.45, '#ffffff');
-    box(c, -11.6, -12.6 + b, 2.2, 2.4, 0.4, '#ffffff');
-    circle(c, -3.5, -15 + b, 1.4, 'rgba(255,120,130,.45)');
-    // crown, with a snowy rim at Christmas
-    poly(c, [-10, -23 + b, -10.5, -31 + b, -7, -27 + b, -5, -33 + b, -3, -27 + b, 0.5, -31 + b, 0, -23 + b], '#ffd25a');
-    circle(c, -5, -26 + b, 1.3, '#d8343f');
-    if (XMAS) { line(c, [-10.5, -23.4 + b, 0.5, -23.4 + b], '#ffffff', 2.2); circle(c, -5, -33.5 + b, 1.6, '#ffffff'); }
+    c.beginPath();
+    c.moveTo(-2.6, -9.4); c.bezierCurveTo(-3, -13, 0.8, -14.6, 3, -13.2); c.bezierCurveTo(4.6, -12.4, 5.6, -11, 5.2, -10);
+    c.bezierCurveTo(4.6, -8.6, 2, -8, -2.6, -9.4); c.fillStyle = brown; c.fill();
+    poly(c, [-1.6, -13.2, -1.2, -15.6, 0.4, -13.8], brown);
+    line(c, [-0.6, -11.6, 3.6, -12.2], '#2a160c', 0.45);   // face stripe through the eye
+    line(c, [0, -10.4, 3.8, -10.6], pale, 0.6);
+    circle(c, 2.4, -11.6, 0.6, '#140a06');
+    circle(c, 5.3, -10.4, 0.45, '#2a1526');
+    // little arm: waving or clasped
+    const wave = o.wave ? Math.sin(t * 10) * 0.6 : 0;
+    line(c, [1.4, -6.6, 3.4 + wave, o.wave ? -10.4 : -5.2], brown, 1.1);
     c.restore();
   }
 
@@ -1008,9 +1277,16 @@
     const ink = scratch(1, w, h);
     ink.drawImage(art.canvas, 0, 0, w, h, 0, 0, w, h);
     ink.globalCompositeOperation = 'source-in';
+    const r = (o.width || 0.75), dx = bx - pad, dy = by - pad, dw = w / scale, dh = h / scale;
+    if (o.rim) {
+      // a light rim outside the ink line, so dark figures still stand clear of dark scenery
+      ink.fillStyle = o.rim;
+      ink.fillRect(0, 0, w, h);
+      const rr = r + (o.rimWidth || 0.8);
+      for (let i = 0; i < 4; i++) dst.drawImage(ink.canvas, 0, 0, w, h, dx + Math.cos(i * TAU / 4 + 0.4) * rr, dy + Math.sin(i * TAU / 4 + 0.4) * rr, dw, dh);   // four stamps are plenty under the ink
+    }
     ink.fillStyle = o.ink || INK;
     ink.fillRect(0, 0, w, h);
-    const r = (o.width || 0.75), dx = bx - pad, dy = by - pad, dw = w / scale, dh = h / scale;
     for (let i = 0; i < 8; i++) dst.drawImage(ink.canvas, 0, 0, w, h, dx + Math.cos(i * TAU / 8) * r, dy + Math.sin(i * TAU / 8) * r, dw, dh);
     dst.drawImage(art.canvas, 0, 0, w, h, dx, dy, dw, dh);
   }
@@ -1044,7 +1320,12 @@
     for (let i = 0; i < 240; i++) {
       oval(c, r() * W, r() * GY, 5 + r() * 16, 1.2 + r() * 3, r() < 0.5 ? 'rgba(255,250,230,.028)' : 'rgba(30,10,50,.028)', -0.35 + r() * 0.2);
     }
-    c.fillStyle = lin(c, 0, 80, 0, GY, ['rgba(' + m.haze + ',0)', 'rgba(' + m.haze + ',.30)']);
+    // the scenery is quieter than anything you can touch: a little less colour, and more haze near the path
+    c.globalCompositeOperation = 'saturation';
+    c.fillStyle = 'rgba(128,128,128,.32)';
+    c.fillRect(0, 0, W, GY);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = lin(c, 0, 80, 0, GY, ['rgba(' + m.haze + ',0)', 'rgba(' + m.haze + ',.24)', 'rgba(' + m.haze + ',.42)']);
     c.fillRect(0, 80, W, GY - 80);
   }
 
@@ -1100,6 +1381,6 @@
     });
   }
 
-  root.Art = { xmas: XMAS, inked, tufts, foreground, paintScreen, live, folk, hawk, bat, spider, squirrel, glow, halo, circle, oval, box, poly, line, rng };
+  root.Art = { xmas: XMAS, birds: () => scene.birds, inked, tufts, foreground, paintScreen, live, folk, hawk, bat, spider, squirrel, cardinal, chipmunk, cloud, glow, halo, circle, oval, box, poly, line, rng };
 })(this);
 
