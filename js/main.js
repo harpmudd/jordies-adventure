@@ -628,6 +628,21 @@
     }
   }
 
+  /* The rules move a jump in steps (every second or third frame). For drawing only, glide between the last two
+     steps and take the speed from the whole arc, so the pose and scarf don't flicker. */
+  function jumpView(h) {
+    const a = !h.ground && h.jump && C.ARC[h.jump];
+    const i = a ? Math.floor(h.k / a.hold) : 0;
+    if (!a || i >= a.rise.length) return { x: h.x, y: h.y, vy: h.ground ? 0 : Math.abs(h.vy) };
+    const j = Math.max(0, i - 1), left = 1 - (h.k % a.hold + 1) / a.hold, next = Math.min(a.rise.length - 1, i + 1);
+    const up = (a.rise[i] - a.rise[j]) * 1.25;              // 1.25: the same world scale the rules use
+    return {
+      x: h.x - (i ? a.dx * 1.25 * h.face * left : 0),
+      y: h.y + up * left,
+      vy: -(a.rise[next] - a.rise[j]) * 1.25 * 60 / ((next - j || 1) * a.hold)
+    };
+  }
+
   function drawHero() {
     const h = g.hero;
     if (g.state === 'dying') {
@@ -642,9 +657,10 @@
       }
       return;
     }
-    A.oval(ctx, h.x, shadowY(h), Math.max(3, 10 - (shadowY(h) - h.y) * 0.1), 2.5, 'rgba(0,0,0,.28)');
+    const at = jumpView(h), x = at.x;
+    A.oval(ctx, x, shadowY(h), Math.max(3, 10 - (shadowY(h) - at.y) * 0.1), 2.5, 'rgba(0,0,0,.28)');
     let pose = !h.ground ? 'air' : h.duck ? 'duck' : Math.abs(h.vx) > 1 ? 'run' : 'idle';
-    let y = h.y;
+    let y = at.y;
     still = pose === 'idle' && g.state === 'play' ? still + 1 / 60 : 0;
     const wave = still % 7 > 5.5;
     if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Dusty; drawing only
@@ -653,8 +669,8 @@
       if (k > 0.2) pose = 'air';
     }
     // a soft light behind Jordie and a bold outline with a pale rim: easy to find on every screen
-    A.halo(ctx, h.x, y - 15, 24, HERO_GLOW);
-    A.inked(ctx, scale, h.x - 24, y - 48, 48, 54, (k) => A.folk(k, h.x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : h.vy, squash, wave, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.halo(ctx, x, y - 15, 24, HERO_GLOW);
+    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
   }
   const HERO_GLOW = 'rgba(255,246,214,.42)';
   const HERO_INK = { width: 1.05, rim: 'rgba(255,250,232,.95)', rimWidth: 0.95 };
@@ -1127,7 +1143,37 @@
   resize();
   toTitle();
   requestAnimationFrame(frame);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+
+  /* ---------- keeping phones up to date (see tools/stamp.py) ---------- */
+  const VERSION = document.querySelector('meta[name="version"]').content;
+  const reloadAs = (v) => { const u = new URL(location.href); u.searchParams.set('fresh', v); location.replace(u); };
+  /* saved places, settings and scores live in localStorage and are not touched */
+  async function freshen(v) {
+    try {
+      if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    } catch (e) { /* reload anyway */ }
+    reloadAs(v);
+  }
+  function lookForUpdate() {
+    if (location.protocol !== 'https:') return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
+      // only from the title screen, and only once for each version
+      if (version === VERSION || mode !== 'title' || sessionStorage.getItem('updated') === version) return;
+      sessionStorage.setItem('updated', version);
+      freshen(version);
+    }).catch(() => {});
+  }
+  document.querySelectorAll('.update').forEach((b) => b.addEventListener('click', () => {
+    b.textContent = 'Updating\u2026';
+    if (navigator.onLine === false) { b.textContent = 'No internet right now'; return; }
+    stash();
+    freshen(Date.now());
+  }));
+  document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION; });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForUpdate(); });
+  lookForUpdate();
   // used by the automated browser check
   window.__game = () => ({ g, mode, prefs, saves, turn, opening });
 })();

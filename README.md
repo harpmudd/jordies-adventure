@@ -67,6 +67,8 @@ The game is plain HTML and JavaScript with no build step.
 
 - Run it: `python -m http.server`, then open <http://localhost:8000>. Add
   `?touch` to show the touch buttons on a computer.
+- Before publishing, `python tools/stamp.py` gives the build a new version number
+  so phones fetch every file afresh.
 - `node tools/solve.js` checks that every screen can be beaten.
 - `node server/test.mjs` tests the high-score keeper, a small Cloudflare
   Worker in `server/`.

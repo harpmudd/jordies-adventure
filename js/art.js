@@ -1277,7 +1277,7 @@
     const ink = scratch(1, w, h);
     ink.drawImage(art.canvas, 0, 0, w, h, 0, 0, w, h);
     ink.globalCompositeOperation = 'source-in';
-    const r = (o.width || 0.75), dx = bx - pad, dy = by - pad, dw = w / scale, dh = h / scale;
+    const r = (o.width || 0.75), dx = Math.round((bx - pad) * scale) / scale, dy = Math.round((by - pad) * scale) / scale, dw = w / scale, dh = h / scale;
     if (o.rim) {
       // a light rim outside the ink line, so dark figures still stand clear of dark scenery
       ink.fillStyle = o.rim;

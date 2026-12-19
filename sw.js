@@ -1,13 +1,15 @@
-/* Network first, so updates show up at once; the cache is only for playing offline. */
-const CACHE = 'jordies-adventure-1';
-const FILES = ['./', 'index.html', 'js/story.js', 'js/core.js', 'js/art.js', 'js/audio.js', 'js/main.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+/* Network first, and always checked with the server, so updates show up at once; the cache is only for playing offline. */
+const CACHE = 'jordies-adventure-2026.12.19.1525';
+const FILES = ['./', 'index.html', 'js/story.js?v=2026.12.19.1525', 'js/core.js?v=2026.12.19.1525', 'js/art.js?v=2026.12.19.1525', 'js/audio.js?v=2026.12.19.1525', 'js/main.js?v=2026.12.19.1525', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+self.addEventListener('install', (e) => e.waitUntil(
+  caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then((res) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('version.json')) return;
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return res;
-  }).catch(() => caches.match(e.request)));
+  }).catch(() => caches.match(e.request).then((hit) => hit || caches.match(e.request, { ignoreSearch: true }))));
 });
-
