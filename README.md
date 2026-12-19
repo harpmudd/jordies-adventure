@@ -48,8 +48,12 @@ hurt you.
 | Pause | Pause button | P or Esc | Start |
 
 **Music** turns the music off and on, and **Leave** saves your place and silences the game.
-**Options** sets sound, button size, which side the jump button is on, and
-Jordie's outfit.
+**Settings** has sound, button size, which side the jump button is on, Jordie's
+outfit, the high scores, picture instructions, and a **Practice** screen where
+nothing can cost a try.
+
+On a phone held upright the view is closer and follows Jordie. Sideways, or on a
+computer, the whole screen shows.
 
 ## Saving and high scores
 

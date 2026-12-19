@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.19.1536">
+<meta name="version" content="2026.12.19.1549">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -35,15 +35,17 @@
   #b-jump { position: relative; width: min(30vw, 124px); height: min(30vw, 124px); border-radius: 50%; font-size: 19px; letter-spacing: 1px;
     background: rgba(226,72,61,.55); border-color: #ff9a90; }
   #b-jump.on { background: rgba(255,200,90,.75); }
-  #tip { display: none; }
 
   .tool { position: absolute; z-index: 5; width: 30px; height: 30px; border-radius: 9px; border: 1px solid rgba(255,255,255,.3);
     background: rgba(18,12,30,.6); color: #fff; font-size: 14px; line-height: 1; touch-action: manipulation; }
-  #tools { position: absolute; z-index: 5; right: calc(6px + env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + min(62.5vw, 62vh) + 6px); display: flex; gap: 8px; }
+  #tools { position: absolute; z-index: 5; right: calc(6px + env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + var(--stageH) + 6px); display: flex; gap: 8px; }
   #tools .tool { position: static; width: 38px; height: 34px; }
   #mute.off { text-decoration: line-through; opacity: .5; }
 
+  /* an upright phone gives the picture more height; main.js shows a closer view to match */
+  :root { --stageH: min(90.9vw, 56vh); }
   @media (orientation: portrait) {
+    body:not(.desktop) #stage { height: var(--stageH); aspect-ratio: auto; max-height: none; }
     #controls { padding-top: 46px; padding-bottom: max(22px, 7vh); align-items: flex-end; }
   }
   /* landscape: the buttons live in margins beside the picture, so thumbs never cover it.
@@ -111,7 +113,6 @@
   .options button { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 7px 2px; border-radius: 9px; border: 2px solid var(--ink); color: var(--cream); background: linear-gradient(#a96d43, #744126); touch-action: manipulation; }
   .options button.sel { color: var(--ink); background: linear-gradient(#ffe394, #f0b642); }
   body.desktop .touchonly { display: none; }
-  #hometip { font-size: 12px; }
   button.primary[hidden] { display: none; }
   #pad { width: calc(min(54vw, 230px) * var(--k)); height: calc(min(46vw, 190px) * var(--k)); }
   #b-jump { width: calc(min(30vw, 124px) * var(--k)); height: calc(min(30vw, 124px) * var(--k)); }
@@ -215,7 +216,7 @@
   /* portrait: the logo sits in the sky of the picture and the menu card below it, so the scene stays in view */
   @media (orientation: portrait) {
     body:not(.desktop) #title { padding-top: env(safe-area-inset-top); background: none; }
-    body:not(.desktop) #title .logo { height: min(62.5vw, 62vh); justify-content: flex-start; padding-top: 3.5vw; }
+    body:not(.desktop) #title .logo { height: var(--stageH); justify-content: flex-start; padding-top: 3.5vw; }
     body:not(.desktop) #title .card { margin: 14px auto auto; }
   }
   @media (orientation: landscape), (hover: hover) and (pointer: fine) {
@@ -258,11 +259,21 @@
     #title.show { padding-right: 76px; }
     body.lefty.playing #tools { right: auto; }
   }
+  /* How to play is all pictures */
+  .how figure { margin: 10px 0; }
+  .how canvas { width: 100%; aspect-ratio: 150 / 70; border: 3px solid var(--ink); border-radius: 12px; }
+  .how figcaption { font-size: 19px; font-weight: 800; margin-top: 2px; }
+  @media (orientation: landscape) {
+    #howto .card { width: min(100%, 720px); }
+    .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    #settings .card { width: min(100%, 520px); }
+  }
+  #title .skills { margin-top: 2px; }
+  #title button.choice { min-height: 52px; }
   /* the movement buttons stay out of sight behind the menus */
   body:not(.playing) #pad, body:not(.playing) #jumpzone { visibility: hidden; }
 
   .card p { font-size: 16px; }
-  #hometip { font-size: 14px; }
   button.choice { min-height: 60px; }
   button.choice b { font-size: 18px; }
   button.choice span { display: block; font-size: 13.5px; line-height: 1.2; margin-top: 2px; opacity: 1; }
@@ -329,59 +340,49 @@
     <div class="sub"><i></i><b data-story="sub">Adventure</b></div>
   </div>
   <div class="card">
-    <p data-story="intro"></p>
     <div class="skills">
-      <button class="choice" data-skill="2"><b>Easy</b><span>slower creatures, more energy</span></button>
-      <button class="choice" data-skill="3"><b>Normal</b><span>the classic game</span></button>
-      <button class="choice" data-skill="4"><b>Hard</b><span>more, faster creatures</span></button>
+      <button class="choice" data-skill="2"><b>Easy</b></button>
+      <button class="choice" data-skill="3"><b>Normal</b></button>
+      <button class="choice" data-skill="4"><b>Hard</b></button>
     </div>
     <button class="primary" id="resumeland" hidden></button>
-    <button class="primary" id="start">Set out</button>
-    <p id="hometip" hidden></p>
-    <details class="options">
-      <summary>Options</summary>
-      <div class="opt"><span>Music</span><button data-set="music" data-v="1">On</button><button data-set="music" data-v="0">Off</button></div>
-      <div class="opt"><span>Sounds</span><button data-set="sfx" data-v="1">On</button><button data-set="sfx" data-v="0">Off</button></div>
-      <div class="opt touchonly"><span>Buttons</span><button data-set="size" data-v="0.85">Small</button><button data-set="size" data-v="1">Medium</button><button data-set="size" data-v="1.15">Big</button></div>
-      <div class="opt touchonly"><span>Jump button</span><button data-set="lefty" data-v="1">Left</button><button data-set="lefty" data-v="0">Right</button></div>
-      <div class="opt"><span>Outfit</span><button data-set="outfit" data-v="0">Moss</button><button data-set="outfit" data-v="1">Berry</button><button data-set="outfit" data-v="2">Sky</button><button data-set="outfit" data-v="3">Sunny</button></div>
-      <div class="opt"><span>Game</span><button class="update">Get the latest version</button></div>
-      <p class="version"></p>
-    </details>
-    <details>
-      <summary>How to play</summary>
-      <ul>
-        <li><b>Jump:</b> tap JUMP. Standing still you go straight up; running, you hop forward.</li>
-        <li><b>Big leap:</b> tap JUMP again while you are in the air, or just as you land.</li>
-        <li><b>Duck:</b> under low bats. Keep your feet down when a hawk flies high.</li>
-        <li>You cannot steer in mid-air, and one knock costs a try.</li>
-        <li><b>Treats</b> hang over hurdles and gaps. Jump through them for extra points.</li>
-        <li>Energy drains as you go. Reaching a new land refills it and pays a speed bonus.</li>
-        <li>Creatures get quicker in the later lands, and on each new journey.</li>
-        <li>Cardinals and chipmunks are friends: they never hurt you.</li>
-        <li>Keyboard: arrows or WASD, Space to jump, P to pause. Gamepads work too.</li>
-      </ul>
-    </details>
-    <details id="scorebox">
-      <summary>High scores</summary>
-      <ol class="scores"></ol>
-    </details>
+    <button class="primary" id="start">Play</button>
+    <button class="plain settings">Settings</button>
   </div>
 </div>
 
+<div class="panel" id="settings"><div class="card"><h2>Settings</h2>
+  <div class="options">
+    <div class="opt"><span>Music</span><button data-set="music" data-v="1">On</button><button data-set="music" data-v="0">Off</button></div>
+    <div class="opt"><span>Sounds</span><button data-set="sfx" data-v="1">On</button><button data-set="sfx" data-v="0">Off</button></div>
+    <div class="opt touchonly"><span>Buttons</span><button data-set="size" data-v="0.85">Small</button><button data-set="size" data-v="1">Medium</button><button data-set="size" data-v="1.15">Big</button></div>
+    <div class="opt touchonly"><span>Jump button</span><button data-set="lefty" data-v="1">Left</button><button data-set="lefty" data-v="0">Right</button></div>
+    <div class="opt"><span>Outfit</span><button data-set="outfit" data-v="0">Moss</button><button data-set="outfit" data-v="1">Berry</button><button data-set="outfit" data-v="2">Sky</button><button data-set="outfit" data-v="3">Sunny</button></div>
+  </div>
+  <button class="plain" id="howbtn">How to play</button>
+  <button class="plain" id="practice">Practice</button>
+  <details id="scorebox">
+    <summary>High scores</summary>
+    <ol class="scores"></ol>
+  </details>
+  <button class="plain update">Get the latest version</button>
+  <p class="version"></p>
+  <button class="primary" id="done">Done</button>
+</div></div>
+
+<div class="panel" id="howto"><div class="card"><h2>How to play</h2>
+  <div class="how">
+    <figure><canvas data-how="jump" role="img" aria-label="Press jump once to hop over a fence"></canvas><figcaption>Jump</figcaption></figure>
+    <figure><canvas data-how="leap" role="img" aria-label="Press jump twice to leap over a stream"></canvas><figcaption>Jump twice</figcaption></figure>
+    <figure><canvas data-how="duck" role="img" aria-label="Hold duck while the bat flies over"></canvas><figcaption>Duck</figcaption></figure>
+  </div>
+  <button class="primary" id="howdone">Done</button>
+</div></div>
+
 <div class="panel" id="paused"><div class="card"><h2>Paused</h2>
   <button class="primary" id="resume">Keep going</button>
+  <button class="plain settings">Settings</button>
   <button class="plain" id="quit">Quit to title</button>
-    <details class="options">
-      <summary>Options</summary>
-      <div class="opt"><span>Music</span><button data-set="music" data-v="1">On</button><button data-set="music" data-v="0">Off</button></div>
-      <div class="opt"><span>Sounds</span><button data-set="sfx" data-v="1">On</button><button data-set="sfx" data-v="0">Off</button></div>
-      <div class="opt touchonly"><span>Buttons</span><button data-set="size" data-v="0.85">Small</button><button data-set="size" data-v="1">Medium</button><button data-set="size" data-v="1.15">Big</button></div>
-      <div class="opt touchonly"><span>Jump button</span><button data-set="lefty" data-v="1">Left</button><button data-set="lefty" data-v="0">Right</button></div>
-      <div class="opt"><span>Outfit</span><button data-set="outfit" data-v="0">Moss</button><button data-set="outfit" data-v="1">Berry</button><button data-set="outfit" data-v="2">Sky</button><button data-set="outfit" data-v="3">Sunny</button></div>
-      <div class="opt"><span>Game</span><button class="update">Get the latest version</button></div>
-      <p class="version"></p>
-    </details>
 </div></div>
 
 <div class="panel" id="bye"><div class="card"><h2>See you soon!</h2>
@@ -404,11 +405,11 @@
   <button class="primary" id="onward">Journey on</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.19.1536"></script>
-<script src="js/core.js?v=2026.12.19.1536"></script>
-<script src="js/art.js?v=2026.12.19.1536"></script>
-<script src="js/audio.js?v=2026.12.19.1536"></script>
-<script src="js/main.js?v=2026.12.19.1536"></script>
+<script src="js/story.js?v=2026.12.19.1549"></script>
+<script src="js/core.js?v=2026.12.19.1549"></script>
+<script src="js/art.js?v=2026.12.19.1549"></script>
+<script src="js/audio.js?v=2026.12.19.1549"></script>
+<script src="js/main.js?v=2026.12.19.1549"></script>
 </body>
 </html>
 

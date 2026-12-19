@@ -89,6 +89,25 @@
   const treatsOf = (screen) => screen.goal ? [] : screen.haz.map((z) => ({ x: z.x + z.w / 2, y: GY - z.h - 26 }))
     .concat(screen.pits.map((p) => ({ x: p.x + p.w / 2, y: GY - 42 })));
 
+  /* a gentle screen for trying the buttons: nothing here can cost a try, and it is never scored */
+  const PRACTICE = {
+    land: { id: 'village', name: 'Practice' }, first: true,
+    screen: scr({ haz: [fence(84)], pits: [pit(150, 56, 'stream')], flyers: [bat(26, 40, 7, 3)] })
+  };
+  const newPractice = () => newGame(3, { route: [PRACTICE], practice: true });
+  /* in practice a knock just sets Jordie back before whatever it was */
+  function bump(g, why) {
+    if (why === 'bat') {                      // a bat just boings off, once a second at most
+      if (g.t - (g.bumped || -9) < 1) return;
+      g.bumped = g.t;
+    }
+    g.events.push({ e: 'bump', why, x: g.hero.x, y: Math.min(g.hero.y, GY) });
+    if (why === 'bat') return;
+    const s = g.route[g.idx].screen, at = g.hero.x + 20;
+    const back = s.haz.concat(s.pits).filter((o) => o.x < at).reduce((m, o) => Math.max(m, o.x), 44);
+    g.hero = newHero(Math.max(14, back - 30), GY);
+  }
+
   function journeyScreens(journey) {
     const list = [];
     LANDS.forEach((land) => {
@@ -173,6 +192,7 @@
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) => ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
   function die(g, why) {
+    if (g.practice) { bump(g, why); return; }
     g.state = 'dying';
     g.stateT = 0;
     g.lives--;
@@ -231,7 +251,7 @@
     const h = g.hero;
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-    if (++g.tick >= SKILLS[g.skill].drain) {
+    if (!g.practice && ++g.tick >= SKILLS[g.skill].drain) {
       g.tick = 0;
       if (--g.energy <= 0) { g.energy = 0; die(g, 'tired'); return; }
     }
@@ -347,6 +367,7 @@
       return;
     }
 
+    if (g.practice && h.x > W + 2) { g.state = 'done'; g.events.push({ e: 'done' }); return; }
     if (h.x > W + 2) {
       if (g.idx + 1 < g.route.length) {
         const nextIdx = g.idx + 1;
@@ -389,7 +410,7 @@
     enter(g, 0, 1);
   }
 
-  const api = { W, H, GY, DT, pace, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, step, enter, creatures, treatsOf, nextJourney, journeyScreens, solidsOf };
+  const api = { W, H, GY, DT, pace, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, newPractice, step, enter, creatures, treatsOf, nextJourney, journeyScreens, solidsOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);
 

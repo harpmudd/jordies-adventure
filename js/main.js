@@ -26,23 +26,40 @@
     { tunic: '#4f8fd0', tunicDark: '#35679d', cap: '#2f5f94', scarf: '#ffffff' },
     { tunic: '#e6a92f', tunicDark: '#b17c18', cap: '#8a5a22', scarf: '#4f8fd0' }
   ];
-  let leaps = store.get('leaps', 0);
-  let parts = [], rings = [], floats = [], banner = null, squash = 0, shake = 0, time = 0, lastBeep = 0, deadAt = null;
+  let parts = [], rings = [], floats = [], banner = null, squash = 0, bump = 0, leapt = false, lastPraise = 0, shake = 0, time = 0, lastBeep = 0, deadAt = null;
 
   /* ---------- sizing: portrait stacks the controls under the picture, landscape floats them ---------- */
+  let V = W, cam = 0, camSnap = true;
+  /* the left edge of the view, snapped to whole device pixels so nothing shimmers */
+  function camera(dt) {
+    let want = 0;
+    if (V < W) {
+      if (mode === 'intro') want = HOME - V * 0.6;
+      else if (g) want = g.hero.x - V * (g.hero.face > 0 ? 0.3 : 0.7);
+      want = Math.max(0, Math.min(W - V, want));
+    }
+    cam = camSnap ? want : cam + (want - cam) * Math.min(1, dt * 3);
+    camSnap = false;
+    return Math.round(cam * scale) / scale;
+  }
   function resize() {
     const stage = $('stage');
     const vw = stage.clientWidth, vh = stage.clientHeight;
     if (!vw || !vh) return;
-    const fit = Math.min(vw / W, vh / H);
-    const cw = Math.floor(W * fit), ch = Math.floor(H * fit);
+    // an upright phone gets a closer view that follows Jordie; everything else sees the whole screen
+    V = !document.body.classList.contains('desktop') && vw / vh < 1.6 ? Math.round(Math.max(200, Math.min(W, H * vw / vh))) : W;
+    const fit = Math.min(vw / V, vh / H);
+    const cw = Math.floor(V * fit), ch = Math.floor(H * fit);
     canvas.style.width = cw + 'px';
     canvas.style.height = ch + 'px';
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    canvas.width = back.width = Math.round(cw * dpr);
-    canvas.height = back.height = Math.round(ch * dpr);
-    scale = canvas.width / W;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    scale = canvas.width / V;
+    back.width = Math.round(W * scale);
+    back.height = canvas.height;
     painted = '';
+    camSnap = true;
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -104,7 +121,7 @@
     if (!e.repeat && JUMPKEYS.includes(e.code) && mode === 'play') jumpQueued = true;
     if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) togglePause();
     if (!e.repeat && (e.code === 'Enter' || e.code === 'Space') && mode !== 'play') {
-      const b = document.querySelector('.panel.show button.primary');
+      const b = document.querySelector('.panel.show button.primary:not([hidden])');
       if (b) b.click();
     }
     keys[e.code] = true;
@@ -153,13 +170,25 @@
     parts = [];
     floats = [];
     painted = '';
+    camSnap = true;
+    pendingMap = 0;
     deadAt = null;
     iris = 0;
     turn = 1;
     flyby = 9;
     banner = null;
-    if (at) announce(landName(g.route[g.idx].land), Story.setOut);
+    if (at) announce(landName(g.route[g.idx].land), '');
     else { mode = 'intro'; opening = 0; document.body.classList.add('story'); }
+    show(null);
+  }
+  function practice() {
+    S.init();
+    S.sfx('blip');
+    g = C.newPractice();
+    keepAwake();
+    mode = 'play';
+    parts = []; floats = []; painted = ''; camSnap = true; deadAt = null; banner = null;
+    iris = 0; turn = 1; flyby = 9; pendingMap = 0;
     show(null);
   }
   function toTitle() {
@@ -169,6 +198,7 @@
     mode = 'title';
     g = null;
     painted = '';
+    camSnap = true;
     entry = null;
     showScores();
     showResume();
@@ -193,11 +223,11 @@
     const spot = at && C.journeyScreens(at.journey)[spotOf(at)];
     b.hidden = !spot || (at.journey === 1 && spotOf(at) === 0);
     if (!b.hidden) b.textContent = 'Carry on: ' + landName(spot.land);
-    $('start').textContent = b.hidden ? 'Set out' : 'Start from the beginning';
+    $('start').textContent = b.hidden ? 'Play' : 'Start over';
     $('start').className = b.hidden ? 'primary' : 'plain';
   }
   /* a run that is swiped away mid-game still reaches the score table next time */
-  function stash() { if (g && g.score > 0 && (mode === 'play' || mode === 'paused')) store.set('unsent2', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
+  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over' && mode !== 'won') store.set('unsent2', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
   function unstash() { store.set('unsent2', null); }
   function keepAwake() {
     if (!navigator.wakeLock || wake) return;
@@ -206,6 +236,8 @@
   function leave() {
     if (document.body.classList.contains('leaving')) return;
     leftFrom = { mode, panel: (document.querySelector('.panel.show') || {}).id || null };
+    endOpening();
+    endMap();
     stash();
     send();
     if (mode === 'play') mode = 'paused';
@@ -236,13 +268,15 @@
   function togglePause() {
     if (document.body.classList.contains('leaving')) return;
     endOpening();
+    endMap();
     if (mode === 'play') { mode = 'paused'; show('paused'); S.suspend(); }
     else if (mode === 'paused') { mode = 'play'; show(null); S.resume(); }
   }
-  function saveBest() { if (g && g.score > best) { best = g.score; store.set('best2', best); return true; } return false; }
+  function saveBest() { if (g && !g.practice && g.score > best) { best = g.score; store.set('best2', best); return true; } return false; }
 
   /* top ten on this device; one entry per game, placed when the game ends or is quit */
   function record() {
+    if (g && g.practice) return;
     saveBest();
     unstash();
     entry = null;
@@ -319,8 +353,22 @@
     $('name').blur();
     S.sfx('blip');
     toTitle();
-    $('scorebox').open = true;
   }
+  /* settings open from the title or from pause, and Done goes back to whichever it was */
+  let settingsFrom = 'title';
+  function openSettings() {
+    settingsFrom = mode === 'paused' ? 'paused' : 'title';
+    $('practice').hidden = settingsFrom !== 'title';
+    $('scorebox').open = false;
+    S.init();
+    S.sfx('blip');
+    show('settings');
+  }
+  document.querySelectorAll('.settings').forEach((b) => b.addEventListener('click', openSettings));
+  $('done').addEventListener('click', () => { S.sfx('blip'); show(settingsFrom); });
+  $('howbtn').addEventListener('click', () => { S.sfx('blip'); show('howto'); });
+  $('howdone').addEventListener('click', () => { S.sfx('blip'); show('settings'); });
+  $('practice').addEventListener('click', practice);
   $('addscore').addEventListener('click', addScore);
   $('quit').addEventListener('click', () => { record(); S.resume(); toTitle(); });
   $('resume').addEventListener('click', togglePause);
@@ -346,7 +394,7 @@
     pointers.clear();
     refreshTouch();
     for (const k in keys) keys[k] = false;
-    if (document.hidden) { if (mode === 'play') togglePause(); S.suspend(); }
+    if (document.hidden) { if (mode === 'play' || mode === 'map') togglePause(); S.suspend(); }
     else if (!document.body.classList.contains('leaving')) {
       if (mode !== 'paused') S.resume();
       if (mode === 'play' || mode === 'paused') { unstash(); keepAwake(); }
@@ -354,9 +402,15 @@
   });
   window.addEventListener('pointerdown', (e) => {
     S.init();
-    if (mode === 'intro' && opening > 0.4 && !e.target.closest('#tools')) endOpening();
+    if (e.target.closest && e.target.closest('#tools')) return;
+    if (mode === 'intro' && opening > 0.4) endOpening();
+    else if (mode === 'map' && mapT > 0.6) endMap();
   }, { capture: true });
-  window.addEventListener('keydown', (e) => { if (mode === 'intro' && !e.repeat && opening > 0.4) endOpening(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (mode === 'intro' && opening > 0.4) endOpening();
+    else if (mode === 'map' && mapT > 0.6) endMap();
+  });
 
   /* ---------- effects ---------- */
   /* footsteps, and a call from each creature as it arrives */
@@ -366,7 +420,7 @@
     if (g.state !== 'play') return;
     if (h.ground && Math.abs(h.vx) > 1 && time > nextStep) { nextStep = time + 0.2; S.sfx('step'); dust(h.x - h.face * 3, h.y); }
     C.creatures(g).forEach((c, i) => {
-      const near = c.type === 'spider' ? c.y > 80 : c.x < W - 8 && c.x > 0;
+      const near = c.type === 'spider' ? c.y > 80 : c.x < cam + V - 4 && c.x > cam;
       if (near && !heard[i]) S.sfx(c.type);
       heard[i] = near;
     });
@@ -376,7 +430,8 @@
   /* ---------- story moments and page turns: drawing only, the rules never see them ---------- */
   let opening = 0, turn = 1, turnDir = 1, flyby = 9, still = 0;
   const oldPage = document.createElement('canvas'), newPage = document.createElement('canvas');
-  const OPENING = 6.6;
+  const OPENING = 9.6, HOME = 172, GRAB = 4.4;
+  const DUSTY = { tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0' };
   function pageTurn(dir) {
     oldPage.width = newPage.width = canvas.width;
     oldPage.height = newPage.height = canvas.height;
@@ -399,24 +454,137 @@
     if (mode !== 'intro') return;
     mode = 'play';
     jumpQueued = false;
+    iris = 0;
+    camSnap = true;
     document.body.classList.remove('story');
-    announce(landName(g.route[0].land), Story.setOut);
+    announce(landName(g.route[0].land), '');
   }
-  /* Dusty is waving in the snow; the King swoops in and carries Dusty off */
+
+  /* split a line of speech so it fits in max world units */
+  function wrap(str, size, max) {
+    ctx.font = `800 ${size}px ${FONT}`;
+    const lines = [''];
+    str.split(' ').forEach((word) => {
+      const last = lines[lines.length - 1], next = last ? last + ' ' + word : word;
+      if (last && ctx.measureText(next).width > max) lines.push(word);
+      else lines[lines.length - 1] = next;
+    });
+    return lines;
+  }
+  /* a speech bubble whose tail points down at (x, y), kept between the edges lo and hi */
+  function bubble(x, y, str, lo, hi, top) {
+    const lines = wrap(str, 11, Math.min(140, hi - lo - 24));
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18, h = lines.length * 13 + 9;
+    const bx = Math.max(lo + 4, Math.min(hi - 4 - w, x - w / 2)), by = Math.max(top || 3, y - h - 9);
+    const tx = Math.max(bx + 10, Math.min(bx + w - 10, x));
+    A.poly(ctx, [tx - 7.5, by + h - 1, tx + 7.5, by + h - 1, x, by + h + 10.5], '#2a1526');
+    A.box(ctx, bx - 1.6, by - 1.6, w + 3.2, h + 3.2, 10, '#2a1526');
+    A.box(ctx, bx, by, w, h, 8.6, '#fffaec');
+    A.poly(ctx, [tx - 5, by + h - 1.5, tx + 5, by + h - 1.5, x, by + h + 7.5], '#fffaec');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2a1526';
+    lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 15 + i * 13));
+  }
+
+  /* Dusty and Jordie are out in the evening; the King swoops in and carries Dusty off */
   function drawOpening(t) {
-    const home = 196, grab = 2.6;
-    const bx = t < grab ? 380 - (380 - home) * Math.pow(t / grab, 2) : home + Math.pow(t - grab, 2) * 34;
-    const by = t < grab ? 40 + (GY - 66) * Math.pow(t / grab, 2) - 24 * (t / grab) : GY - 50 - (t - grab) * 36;
-    const cx = t < grab ? home : bx, cy = t < grab ? GY : by + 34;
-    A.inked(ctx, scale, cx - 24, cy - 50, 48, 54, (k) => A.folk(k, cx, cy, {
-      face: -1, t: time, pose: t < grab ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.6 || t > grab,
-      tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0'
-    }));
-    A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (k) => A.squirrel(k, bx, by, time, 1.05, { flap: true }));
-    const line = Story.opening[Math.min(2, Math.floor(t / 2.2))];
-    A.box(ctx, 8, 10, W - 16, 26, 7, 'rgba(36,16,34,.9)');
-    text(line, W / 2, 28.5, 11, '#fff0c2', 'center');
-    text('Tap to skip', W - 40, H - 16, 10, '#ffffff', 'right');
+    const fly = Math.max(0, t - GRAB);
+    const k = Math.max(0, Math.min(1, (t - 1.8) / (GRAB - 1.8)));
+    const bx = t < GRAB ? 390 - (390 - HOME) * k * k : HOME + fly * fly * 7 + fly * 7;
+    const by = t < GRAB ? 46 + (GY - 72) * k * k - 24 * k : GY - 50 - fly * 20;
+    const dx = t < GRAB ? HOME : bx, dy = t < GRAB ? GY : by + 34;
+    const run = Math.max(0, t - 8.4), jx = HOME - 52 + run * 55;
+    A.inked(ctx, scale, jx - 24, GY - 48, 48, 54, (c) => A.folk(c, jx, GY, Object.assign({ face: 1, t: time, pose: run ? 'run' : 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.inked(ctx, scale, dx - 24, dy - 50, 48, 54, (c) => A.folk(c, dx, dy, Object.assign({
+      face: -1, t: time, pose: t < GRAB ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.8 || t > GRAB
+    }, DUSTY)));
+    A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (c) => A.squirrel(c, bx, by, time, 1.05, { flap: true }));
+    const says = Story.says, lo = cam, hi = cam + V;
+    if (t > 0.5 && t < 2.6) bubble(dx, GY - 42, says.hello, lo, hi, 48);
+    else if (t > GRAB && t < 6) bubble(bx, by - 40, says.mine, lo, hi, 48);
+    else if (t > 6 && t < 7.2) bubble(dx, dy - 30, says.help, lo, hi, 48);
+    else if (t > 7.4) bubble(jx, GY - 42, says.coming, lo, hi, 48);
+  }
+  /* the line of narration across the top, in view units */
+  function narrate(t) {
+    const line = Story.opening[t < GRAB - 0.4 ? 0 : t < 7.3 ? 1 : 2], lines = wrap(line, 11.5, V - 34);
+    A.box(ctx, 8, 8, V - 16, lines.length * 14 + 10, 8, 'rgba(36,16,34,.9)');
+    lines.forEach((l, i) => text(l, V / 2, 23 + i * 14, 11.5, '#fff0c2', 'center'));
+  }
+
+  /* between lands: a map shows how much closer Jordie has come to the Keep */
+  const STOPS = ['village', 'woods', 'fields', 'cavern', 'castle'], MAP = 3.6;
+  let mapT = 0, pendingMap = 0;
+  function showMap() {
+    mode = 'map';
+    mapT = 0;
+    banner = null;
+    floats = [];
+    turn = 1;
+  }
+  function endMap() {
+    if (mode !== 'map') return;
+    mode = 'play';
+    jumpQueued = false;
+    iris = 0;
+    camSnap = true;
+    announce(landName(g.route[g.idx].land), '');
+    floats.push({ x: null, y: 100, text: 'Energy restored  +' + pendingMap, t: -0.8, color: '#c8ffae' });
+    pendingMap = 0;
+    flyby = 0;
+  }
+  function place(c, kind, x, y) {
+    if (kind === 'village') {
+      A.box(c, x - 9, y - 14, 18, 14, 1, '#c98a52');
+      A.poly(c, [x - 13, y - 13, x, y - 26, x + 13, y - 13], '#b02f40');
+      A.box(c, x - 3, y - 8, 6, 8, 2, '#5a3018');
+    } else if (kind === 'woods') {
+      [[-10, 0.8], [10, 0.9], [0, 1.2]].forEach(([dx, s]) => {
+        A.box(c, x + dx - 1.5, y - 7, 3, 7, 1, '#6b4428');
+        A.poly(c, [x + dx - 8 * s, y - 6, x + dx, y - 6 - 20 * s, x + dx + 8 * s, y - 6], s > 1 ? '#3f8a46' : '#2f6b3a');
+      });
+    } else if (kind === 'fields') {
+      A.oval(c, x - 7, y - 1, 15, 11, '#c9a93a');
+      A.oval(c, x + 9, y - 1, 13, 15, '#e3c350');
+      A.line(c, [x - 18, y - 1, x + 20, y - 1], '#8a6236', 2);
+      [-13, -7, -1].forEach((dx) => A.line(c, [x + dx, y - 3, x + dx + 3, y - 10], '#f6e08a', 1.4));
+      [10, 16].forEach((dx) => A.box(c, x + dx - 1, y - 14, 2.4, 13, 1, '#7a4628'));
+      A.line(c, [x + 8, y - 10, x + 18, y - 10], '#7a4628', 1.8);
+    } else if (kind === 'cavern') {
+      A.oval(c, x, y - 6, 17, 13, '#4a4278');
+      [[-7, 10], [1, 17], [9, 11]].forEach(([dx, h]) => A.poly(c, [x + dx - 4, y - 1, x + dx, y - 1 - h, x + dx + 4, y - 1], '#8fe4f4'));
+    } else {
+      A.box(c, x - 13, y - 22, 26, 22, 1, '#8d81a6');
+      [-18, 10].forEach((dx) => { A.box(c, x + dx, y - 30, 8, 30, 1, '#6f6390'); A.poly(c, [x + dx - 2, y - 30, x + dx + 4, y - 42, x + dx + 10, y - 30], '#b02f40'); });
+      A.box(c, x - 4, y - 11, 8, 11, 4, '#3a2a40');
+    }
+  }
+  function drawMap() {
+    const to = STOPS.indexOf(g.route[g.idx].land.id), from = Math.max(0, to - 1);
+    const stop = (i) => ({ x: 26 + i * (V - 52) / 4, y: [146, 122, 148, 124, 140][i] });
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    A.box(ctx, -2, -2, V + 4, H + 4, 0, '#8a5432');
+    A.box(ctx, 5, 5, V - 10, H - 10, 9, '#f3ddae');
+    for (let i = 0; i < 26; i++) A.oval(ctx, 12 + (i * 67) % (V - 24), 84 + (i * 41) % 100, 5, 1.6, 'rgba(150,110,60,.18)');
+    for (let i = 0; i < 4; i++) {
+      const a = stop(i), b = stop(i + 1);
+      for (let k = 0.08; k < 1; k += 0.14) A.circle(ctx, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + 3, 2, i < to ? '#b02f40' : '#b59a6c');
+    }
+    STOPS.forEach((id, i) => {
+      const p = stop(i);
+      A.oval(ctx, p.x, p.y + 2, 19, 6, i === to ? '#ffd25e' : '#d9bd86');
+      A.inked(ctx, scale, p.x - 24, p.y - 46, 48, 50, (c) => place(c, id, p.x, p.y));
+    });
+    const a = stop(from), b = stop(to), k = Math.max(0, Math.min(1, (mapT - 0.4) / 2)), going = k > 0 && k < 1;
+    const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k + 12;
+    A.halo(ctx, x, y - 15, 24, HERO_GLOW);
+    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (c) => A.folk(c, x, y, Object.assign({ face: 1, t: time, pose: going ? 'run' : 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    // the King watches from the corner, and gets crosser the closer Jordie comes
+    const kx = V - 30, ky = 62 + Math.sin(time * 2) * 2 + (to === 4 ? Math.sin(time * 30) : 0);
+    A.inked(ctx, scale, kx - 30, ky - 42, 66, 56, (c) => A.squirrel(c, kx, ky, time, 0.95, { flap: false }));
+    const taunt = Story.taunts[g.route[g.idx].land.id];
+    if (taunt && mapT > 0.5) bubble(kx - 74, 66, taunt.replace(/"/g, ''), 0, V - 40);
+    ribbon(landName(g.route[g.idx].land), '', 1, 1, 172);
   }
 
   function announce(title, sub) { banner = { title, sub, t: 0 }; }
@@ -446,13 +614,39 @@
     ctx.globalAlpha = 1;
     rings = rings.filter((r) => r.t < 0.45);
   }
+  /* little four-point stars for anything worth cheering */
+  function sparkle(x, y, n, colors, speed, up) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random() * 0.6);
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 0), life: 0.6 + Math.random() * 0.4, color: colors[i % colors.length], size: 2.2 + Math.random() * 1.8, grav: 70, star: true });
+    }
+  }
+  const PRAISE = ['Hooray!', 'Lovely!', 'Nice jump!', 'Super!', 'Wheee!', 'Well done!'];
+  function praise() {
+    if (time - lastPraise < 2.5) return;
+    lastPraise = time;
+    floats.push({ x: g.hero.x, y: g.hero.y - 46, text: PRAISE[Math.floor(Math.random() * PRAISE.length)], t: -0.25, color: '#ffd25e', big: true });
+  }
   function handle(events) {
     for (const e of events) {
-      if (e.e === 'jump') { S.sfx('jump'); burst(e.x, e.y, 5, '#e8dcc0', 25); }
-      else if (e.e === 'leap') { leaps++; store.set('leaps', leaps); S.sfx('leap'); burst(e.x, e.y, 16, '#fff3a8', 50); rings.push({ x: e.x, y: e.y - 6, t: 0, c: '#fff3a8' }); }
-      else if (e.e === 'land') { S.sfx('land'); squash = 1; burst(e.x, e.y, 6, '#d8cbb0', 28); }
-      else if (e.e === 'treat') { S.sfx('treat'); burst(e.x, e.y, 10, '#fff3a8', 40); rings.push({ x: e.x, y: e.y, t: 0, c: '#ffd25e' }); floats.push({ x: e.x, y: e.y - 4, text: '+' + e.pts, t: 0, color: '#ffe27a' }); }
-      else if (e.e === 'points') { S.sfx('points'); floats.push({ x: e.x, y: e.y, text: '+' + e.pts, t: 0, color: '#ffffff' }); }
+      if (e.e === 'jump') { S.sfx('jump'); leapt = false; burst(e.x, e.y, 5, '#e8dcc0', 25); }
+      else if (e.e === 'leap') { S.sfx('leap'); leapt = true; burst(e.x, e.y, 10, '#fff3a8', 50); sparkle(e.x, e.y - 8, 7, ['#fff3a8', '#ffffff'], 46); rings.push({ x: e.x, y: e.y - 6, t: 0, c: '#fff3a8' }); }
+      else if (e.e === 'land') { S.sfx('land'); squash = 1; if (leapt) { bump = 1; leapt = false; } burst(e.x, e.y, 9, '#d8cbb0', 34); }
+      else if (e.e === 'treat') { S.sfx('treat'); sparkle(e.x, e.y, 12, ['#ffd25e', '#ffffff', '#ff8fb0'], 62, 20); rings.push({ x: e.x, y: e.y, t: 0, c: '#ffd25e' }); floats.push({ x: e.x, y: e.y - 4, text: '+' + e.pts, t: 0, color: '#ffe27a' }); }
+      else if (e.e === 'points') {
+        S.sfx('points');
+        if (!g.practice) floats.push({ x: e.x, y: e.y, text: '+' + e.pts, t: 0, color: '#ffffff' });
+        sparkle(g.hero.x, g.hero.y - 30, 6, ['#ffd25e', '#8fe05f', '#7ac8ff'], 50, 30);
+        praise();
+      }
+      else if (e.e === 'bump') { S.sfx('land'); shake = 0.4; burst(e.x, Math.min(e.y - 12, H - 8), 14, '#ffe9a0', 60, 20); floats.push({ x: e.x, y: e.y - 40, text: 'Boing!', t: 0, color: '#ffffff', big: true }); }
+      else if (e.e === 'done') {
+        S.sfx('newland');
+        announce('Well done!', '');
+        sparkle(g.hero.x - 30, GY - 50, 26, ['#ffd25e', '#ff8fb0', '#8fe05f', '#7ac8ff'], 80, 40);
+        const mine = g;
+        setTimeout(() => { if (g === mine) toTitle(); }, 1900);
+      }
       else if (e.e === 'die') {
         S.sfx('die');
         shake = 1;
@@ -462,14 +656,10 @@
         announce(WHY[e.why] || 'Oopsy!', g.lives === 1 ? 'One more try left' : g.lives > 0 ? g.lives + ' tries left' : '');
       } else if (e.e === 'newland') {
         S.sfx('newland');
-        iris = 0;
-        const land = g.route[g.idx + 1].land;
-        announce(landName(land), Story.taunts[land.id] || 'Energy restored');
-        floats.push({ x: W / 2, y: 92, text: 'Energy restored  +' + e.bonus, t: -1.2, color: '#c8ffae' });
-        flyby = 0;
+        pendingMap = e.bonus || 1;
       } else if (e.e === 'screen') {
-        pageTurn(g.hero.face);
-        painted = ''; parts = []; rings = []; floats = floats.filter((f) => f.t < 0); heard = []; cackle = 1.2;
+        if (pendingMap) showMap(); else pageTurn(g.hero.face);
+        camSnap = true; painted = ''; parts = []; rings = []; floats = floats.filter((f) => f.t < 0); heard = []; cackle = 1.2;
         if (g.route[g.idx].first && g.idx === g.farthest) keepPlace(g.journey, g.idx, g.score);
       }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
@@ -500,6 +690,7 @@
         burst(q.x + 8, q.y - 20, 30, '#ffd25a', 70, 30);
         burst(q.x + 8, q.y - 20, 18, A.xmas ? '#ffffff' : '#ff9bb8', 55, 30);
         announce(Story.free, 'Rescue 10000  ·  energy bonus ' + e.bonus);
+        sparkle(q.x + 8, q.y - 24, 30, ['#ffd25e', '#ff8fb0', '#ffffff'], 90, 30);
       }
     }
   }
@@ -747,24 +938,26 @@
     // energy is a vine that loses a leaf for every unit spent
     const low = g.energy <= 3;
     const col = low ? (time % 0.4 < 0.2 ? '#ff5a4d' : '#ffb39c') : g.energy <= C.ENERGY / 2 ? '#f6c844' : '#8fe05f';
-    const x0 = 78, step = 8.4;
+    const narrow = V < 300;
+    const x0 = narrow ? 13 : 78, vy = narrow ? 30 : 12.5, step = 8.4;
     ctx.beginPath();
-    for (let i = 0; i <= 60; i++) ctx.lineTo(x0 - 5 + i * (C.ENERGY * step) / 60, 12.5 + Math.sin(i * 0.55) * 1.6);
+    for (let i = 0; i <= 60; i++) ctx.lineTo(x0 - 5 + i * (C.ENERGY * step) / 60, vy + Math.sin(i * 0.55) * 1.6);
     ctx.lineWidth = 3; ctx.strokeStyle = '#2a1526'; ctx.stroke();
     ctx.lineWidth = 1.4; ctx.strokeStyle = '#6d8f3a'; ctx.stroke();
     for (let i = 0; i < C.ENERGY; i++) {
-      const up = i % 2 ? 1 : -1, x = x0 + i * step, y = 12.5 + up * 3.6 + Math.sin(time * 2 + i) * 0.35;
+      const up = i % 2 ? 1 : -1, x = x0 + i * step, y = vy + up * 3.6 + Math.sin(time * 2 + i) * 0.35;
       if (i < g.energy) leaf(x, y, up * 0.75, 4, col);
       else A.circle(ctx, x, y - up * 1.6, 1, '#4d5b33');
     }
-    plank(W - 94, 4, 62, 17);
-    text(String(g.score).padStart(6, '0'), W - 63, 16.3, 12.5, '#ffeeb8', 'center');
+    const sx = narrow ? V - 67 : W - 94;
+    plank(sx, 4, 62, 17);
+    text(String(g.score).padStart(6, '0'), sx + 31, 16.3, 12.5, '#ffeeb8', 'center');
   }
 
   /* a little trail along the bottom: one dot a screen, gaps between lands */
   function trail() {
     const n = g.route.length, gaps = g.route.filter((r, i) => i && r.first).length;
-    let x = W / 2 - (n * 7 + gaps * 6) / 2 + 3.5;
+    let x = V / 2 - (n * 7 + gaps * 6) / 2 + 3.5;
     g.route.forEach((r, i) => {
       if (i && r.first) x += 6;
       const here = i === g.idx;
@@ -773,22 +966,6 @@
       x += 7;
     });
   }
-  /* until a few leaps have been made: show where to stand and tap twice */
-  function hint(screen) {
-    if (leaps >= 3 || g.state !== 'play' || g.idx !== g.route.findIndex((r) => r.screen.pits.length)) return;
-    const p = screen.pits[0], x = p.x - 16;
-    if (g.hero.x >= p.x) return;
-    [0, 1].forEach((i) => {
-      const on = Math.floor(time * 3) % 4 === i * 2 ? 1.2 : 0;
-      const cx = x - 8 + i * 16;
-      A.circle(ctx, cx, 96 - on, 7 + on, '#2a1526');
-      A.circle(ctx, cx, 96 - on, 5.6 + on, on ? '#ff8a63' : '#d0454a');
-      A.line(ctx, [cx - 3, 97.5 - on, cx, 93.5 - on, cx + 3, 97.5 - on], '#fff3d0', 1.6);
-    });
-    A.box(ctx, x - 64, 104.5, 128, 15, 7, 'rgba(36,16,34,.82)');
-    text('Tap JUMP twice to leap!', x, 116, 10.5, '#fff0c2', 'center');
-  }
-
   /* presents at Christmas, berries the rest of the year */
   function treats(screen) {
     C.treatsOf(screen).forEach((t, i) => {
@@ -840,39 +1017,39 @@
     // the King flaps past to jeer at each new land
     if (flyby < 2.6) {
       if (mode === 'play') flyby += dt;
-      const x = W + 30 - flyby * 150, y = 70 + Math.sin(flyby * 7) * 6;
+      const x = cam + V + 30 - flyby * 150, y = 70 + Math.sin(flyby * 7) * 6;
       A.inked(ctx, scale, x - 30, y - 42, 66, 56, (k) => A.squirrel(k, x, y, time, 0.7, { flap: true }));
     }
     // the whole neighbourhood turns up to celebrate
     if (g.state === 'rescue' && g.stateT > 1.2) {
       const t = g.stateT - 1.2;
       [['#c8485a', 30], ['#4f8fd0', 62], ['#e6a92f', 96], ['#7a58c0', 128]].forEach(([tunic, x0], i) => {
-        const x = Math.min(x0, -20 + t * 90 - i * 6), hop = x >= x0 ? Math.abs(Math.sin(t * 6 + i * 1.3)) * 7 : 0;
-        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= x0, hat: A.xmas, tunic, tunicDark: '#4a2b4a' }));
+        const x = cam + Math.min(x0, -20 + t * 90 - i * 6), hop = x >= x0 ? Math.abs(Math.sin(t * 6 + i * 1.3)) * 7 : 0;
+        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < cam + x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= cam + x0, hat: A.xmas, tunic, tunicDark: '#4a2b4a' }));
       });
       // chipmunks scamper in to cheer, and cardinals flutter round overhead
       [46, 112].forEach((x0, i) => {
-        const x = Math.min(x0, -14 + t * 110 - i * 20), hop = x >= x0 ? Math.abs(Math.sin(t * 8 + i * 2)) * 5 : Math.abs(Math.sin(t * 16)) * 1.5;
-        A.inked(ctx, scale, x - 10, GY - hop - 18, 20, 22, (k) => A.chipmunk(k, x, GY - hop, time + i, 1, { wave: x >= x0 }), BIRD_INK);
+        const x = cam + Math.min(x0, -14 + t * 110 - i * 20), hop = x >= cam + x0 ? Math.abs(Math.sin(t * 8 + i * 2)) * 5 : Math.abs(Math.sin(t * 16)) * 1.5;
+        A.inked(ctx, scale, x - 10, GY - hop - 18, 20, 22, (k) => A.chipmunk(k, x, GY - hop, time + i, 1, { wave: x >= cam + x0 }), BIRD_INK);
       });
       for (let i = 0; i < 3; i++) {
-        const a = t * (1.3 + i * 0.25) + i * 2.1, x = 120 + i * 50 + Math.cos(a) * 26, y = 58 + i * 8 + Math.sin(a * 1.7) * 8;
+        const a = t * (1.3 + i * 0.25) + i * 2.1, x = cam + 60 + i * 50 + Math.cos(a) * 26, y = 58 + i * 8 + Math.sin(a * 1.7) * 8;
         A.inked(ctx, scale, x - 10, y - 16, 20, 18, (k) => A.cardinal(k, x, y, time + i, 0.8, { dir: Math.sin(a) > 0 ? -1 : 1, fly: true, hen: i === 1 }), BIRD_INK);
       }
       if (party === 0 && t > 0.2) { party = 1; S.sfx('cardinal'); }
       if (party === 1 && t > 0.6) { party = 2; S.sfx('chipmunk'); }
       for (let i = 0; i < 34; i++) {
-        const x = (i * 47 + Math.sin(t * 2 + i) * 8) % W, y = (t * (30 + (i % 5) * 9) + i * 23) % (GY + 10);
+        const x = cam + (i * 47 + Math.sin(t * 2 + i) * 8) % V, y = (t * (30 + (i % 5) * 9) + i * 23) % (GY + 10);
         A.box(ctx, x, y, 2.6, 2.6, 0.6, ['#ff6f8e', '#ffd25e', '#8fe05f', '#7ac8ff'][i % 4]);
       }
     }
   }
   let mole = 0, party = 0;
 
-  function ribbon(title, sub, a, t) {
+  function ribbon(title, sub, a, t, top) {
     ctx.globalAlpha = a;
     ctx.font = `800 15px ${FONT}`;
-    const half = Math.max(62, ctx.measureText(title).width / 2 + 18), y = 36 - Math.max(0, 1 - t * 4) * 10, cx = W / 2;
+    const half = Math.max(62, ctx.measureText(title).width / 2 + 18), y = (top || (V < 300 && !(g && g.practice) ? 48 : 36)) - Math.max(0, 1 - t * 4) * 10, cx = V / 2;
     [-1, 1].forEach((d) => A.poly(ctx, [cx + d * (half - 6), y + 5, cx + d * (half + 18), y + 5, cx + d * (half + 11), y + 14, cx + d * (half + 18), y + 23, cx + d * (half - 6), y + 23], '#8e2b3e'));
     A.box(ctx, cx - half - 1, y - 1, half * 2 + 2, 23, 3, '#2a1526');
     A.box(ctx, cx - half, y, half * 2, 21, 2.4, '#d0454a');
@@ -880,10 +1057,9 @@
     A.line(ctx, [cx - half + 4, y + 18.2, cx + half - 4, y + 18.2], '#f6c86a', 0.8);
     text(title, cx, y + 15.8, 15, '#fff0c2', 'center');
     if (sub) {
-      ctx.font = `800 10px ${FONT}`;
-      const sw = Math.min(W - 8, ctx.measureText(sub).width + 16);
-      A.box(ctx, cx - sw / 2, y + 26, sw, 15, 7, 'rgba(36,16,34,.82)');
-      text(sub, cx, y + 37.2, 10, '#ffffff', 'center');
+      const lines = wrap(sub, 10, V - 28), sw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
+      A.box(ctx, cx - sw / 2, y + 26, sw, lines.length * 12 + 4, 7, 'rgba(36,16,34,.85)');
+      lines.forEach((l, i) => text(l, cx, y + 37 + i * 12, 10, '#ffffff', 'center'));
     }
     ctx.globalAlpha = 1;
   }
@@ -902,16 +1078,20 @@
 
   function draw(dt) {
     const s = scale;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (mode === 'map') { drawMap(); return; }
     const route = g ? g.route : C.journeyScreens(1);
     const idx = g ? g.idx : 0;
     const { land, screen } = route[idx];
     const key = land.id + idx + ':' + (g ? g.journey : 0);
     if (painted !== key) { A.paintScreen(back, s, route, idx, C.solidsOf(screen)); painted = key; soil(land.id); }
-    ctx.drawImage(back, 0, 0);
+    const ox = -camera(dt) * s;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(back, ox, 0);
+    // a shake after a knock, and a small dip when a big leap comes down
     const sx = shake > 0 ? (Math.random() - 0.5) * shake * 6 : 0;
-    if (sx) ctx.drawImage(back, sx * s, 0);
-    ctx.setTransform(s, 0, 0, s, sx * s, 0);
+    const sy = bump > 0 ? Math.sin(bump * Math.PI) * 2.4 : 0;
+    if (sx || sy) ctx.drawImage(back, ox + sx * s, sy * s);
+    ctx.setTransform(s, 0, 0, s, ox + sx * s, sy * s);
 
     liveScenery(land.id, screen);
     A.tufts(ctx, land.id, C.solidsOf(screen), time, g ? g.hero.x : 70, g ? g.hero.y : GY);
@@ -951,9 +1131,9 @@
         }
         ctx.globalAlpha = 1;
       }
-      // the King flaps off in a huff
-      const bx = free ? 150 + ft * ft * 22 : 150, my = free ? 52 - ft * 18 : 52;
-      A.inked(ctx, s, bx - 26, my - 36, 58, 50, (k) => A.squirrel(k, bx, my, time, 0.85, { flap: free }));
+      // the King grumbles, then flaps off in a huff
+      const off = Math.max(0, ft - 4), bx = 150 + off * off * 60, my = 62 - off * 30;
+      A.inked(ctx, s, bx - 26, my - 36, 58, 50, (k) => A.squirrel(k, bx, my, time, 0.85, { flap: off > 0 }));
     }
 
     if (g) {
@@ -972,12 +1152,17 @@
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
       A.halo(ctx, 70, GY - 15, 24, HERO_GLOW);
       A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
-      const mx = 252 + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
+      const mx = Math.min(252, V - 44) + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
       A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.squirrel(k, mx, my, time, 1.05, { flap: true }));
     }
 
     for (const p of parts) {
       ctx.globalAlpha = Math.min(1, p.life * 2);
+      if (p.star) {
+        const r = p.size * (0.7 + Math.sin(time * 14 + p.x) * 0.3);
+        A.poly(ctx, [p.x, p.y - r * 1.5, p.x + r * 0.4, p.y - r * 0.4, p.x + r * 1.5, p.y, p.x + r * 0.4, p.y + r * 0.4, p.x, p.y + r * 1.5, p.x - r * 0.4, p.y + r * 0.4, p.x - r * 1.5, p.y, p.x - r * 0.4, p.y - r * 0.4], p.color);
+        continue;
+      }
       if (p.fly) A.halo(ctx, p.x, p.y, 4 + Math.sin(time * 5 + p.x) * 1.5, 'rgba(230,255,120,.7)');
       A.circle(ctx, p.x, p.y, p.size, p.color);
     }
@@ -986,21 +1171,34 @@
     for (const f of floats) {
       f.t += dt;
       ctx.globalAlpha = Math.max(0, Math.min(1, 1 - f.t));
-      text(f.text, f.x, f.y - Math.max(0, f.t) * 18, 10.5, f.color, 'center');
+      const size = f.big ? 14 : 10.5;
+      ctx.font = `800 ${size}px ${FONT}`;
+      const half = ctx.measureText(f.text).width / 2 + 3;
+      const fx = f.x === null ? cam + V / 2 : Math.max(cam + half, Math.min(cam + V - half, f.x));
+      text(f.text, fx, f.y - Math.max(0, f.t) * 18, size, f.color, 'center');
     }
     floats = floats.filter((f) => f.t < 1);
     ctx.globalAlpha = 1;
     A.foreground(ctx, land.id, time);
 
     if (g) {
-      if (mode === 'intro') { drawIris(dt); return; }
+      if (mode === 'intro') {
+        drawIris(dt);
+        ctx.setTransform(s, 0, 0, s, 0, 0);
+        narrate(opening);
+        return;
+      }
       extras(land, screen, dt);
-      hint(screen);
+      if (g.state === 'rescue' && screen.goal) {       // a few words all round
+        const q = screen.goal, t = g.stateT, says = Story.says;
+        if (t > 2.8 && t < 4.1) bubble(150, 34, says.bah, cam, cam + V);
+        else if (t > 4.2 && t < 5.6) bubble(Math.max(q.x + 8 - (t - 0.6) * 26, g.hero.x + 16), q.y - 42, says.came, cam, cam + V);
+        else if (t > 5.7) bubble(g.hero.x, g.hero.y - 42, says.home, cam, cam + V);
+      }
       drawIris(dt);
       drawTurn(mode === 'paused' ? 0 : dt);
       ctx.setTransform(s, 0, 0, s, 0, 0);
-      hud();
-      trail();
+      if (!g.practice && !(g.state === 'rescue' && g.stateT > 2.6)) { hud(); trail(); }
       if (banner && mode !== 'over' && mode !== 'won') {
         banner.t += dt;
         const a = Math.min(1, banner.t * 5, (2.6 - banner.t) * 2);
@@ -1008,6 +1206,66 @@
         else banner = null;
       }
     }
+  }
+
+  /* ---------- How to play: three little moving pictures ---------- */
+  function drawHow() {
+    document.querySelectorAll('.how canvas').forEach((cv) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5), s = cv.clientWidth * dpr / 150;
+      if (!s) return;
+      if (cv.width !== Math.round(150 * s)) { cv.width = Math.round(150 * s); cv.height = Math.round(70 * s); }
+      const c = cv.getContext('2d'), kind = cv.dataset.how, k = (time % 2.8) / 2.8, ground = 60;
+      const span = (a, b) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+      c.setTransform(s, 0, 0, s, 0, 0);
+      A.box(c, -2, -2, 154, 74, 0, '#bfe0f2');
+      A.oval(c, 40, ground + 6, 60, 22, '#a9c97c');
+      A.oval(c, 130, ground + 8, 55, 30, '#97bd6e');
+      A.box(c, -2, ground, 154, 12, 0, '#6d4a33');
+      A.box(c, -2, ground, 154, 3, 0, '#6f9a3e');
+      let x = 62, y = ground, pose = 'idle', press = false, count = 0;
+      if (kind === 'jump') {
+        [80, 86].forEach((px) => A.box(c, px, ground - 14, 3.5, 14, 1, '#7a4628'));
+        A.box(c, 77, ground - 11, 16, 2.6, 1, '#a96d43');
+        const u = span(0.28, 0.7);
+        x = 36 + 100 * span(0.05, 0.92);
+        y = ground - Math.sin(u * Math.PI) * 19;
+        pose = u > 0 && u < 1 ? 'air' : k > 0.05 && k < 0.92 ? 'run' : 'idle';
+        press = k > 0.25 && k < 0.37;
+        count = k >= 0.25 ? 1 : 0;
+      } else if (kind === 'leap') {
+        A.box(c, 62, ground, 52, 12, 0, '#2a86b8');
+        A.line(c, [68, ground + 5, 80, ground + 5], '#d2f5ff', 1.2);
+        A.line(c, [92, ground + 8, 106, ground + 8], '#d2f5ff', 1.2);
+        const u = span(0.25, 0.75);
+        x = 30 + 24 * span(0.05, 0.25) + 74 * u + 14 * span(0.75, 0.92);
+        y = ground - (u < 0.25 ? u * 32 : 8 + Math.sin((u - 0.25) / 0.75 * Math.PI) * 13 - 8 * Math.max(0, (u - 0.7) / 0.3));
+        pose = u > 0 && u < 1 ? 'air' : k > 0.05 && k < 0.92 ? 'run' : 'idle';
+        press = (k > 0.22 && k < 0.3) || (k > 0.37 && k < 0.47);
+        count = k >= 0.37 ? 2 : k >= 0.22 ? 1 : 0;
+      } else {
+        const bx = 175 - 200 * span(0.1, 0.9);
+        press = k > 0.3 && k < 0.72;
+        pose = press ? 'duck' : 'idle';
+        x = 80;
+        A.inked(c, s, bx - 13, ground - 36, 26, 18, (d) => A.bat(d, bx, ground - 26, time), CRITTER_INK);
+      }
+      A.inked(c, s, x - 24, y - 48, 48, 54, (d) => A.folk(d, x, y, Object.assign({ face: 1, t: time, pose, vy: k < 0.5 ? -50 : 50, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+      // the button, lit while it is pressed, with one dot for each press
+      const r = press ? 10 : 11.5, bx = 16, by = 17;
+      if (press) A.circle(c, bx, by, 15, 'rgba(255,226,130,.85)');
+      A.circle(c, bx, by, r + 1.6, '#2a1526');
+      A.circle(c, bx, by, r, kind === 'duck' ? '#7a4628' : '#d0454a');
+      if (kind === 'duck') A.line(c, [bx - 5, by - 2, bx, by + 4, bx + 5, by - 2], '#fff3d0', 2.6);
+      else {
+        A.line(c, [bx - 5, by, bx, by - 6, bx + 5, by], '#fff3d0', 2.4);
+        A.line(c, [bx - 5, by + 6, bx, by, bx + 5, by + 6], '#fff3d0', 2.4);
+        for (let i = 0; i < (kind === 'leap' ? 2 : 1); i++) {
+          const dx = kind === 'leap' ? bx - 5.5 + i * 11 : bx;
+          A.circle(c, dx, by + 20, 4.4, '#2a1526');
+          A.circle(c, dx, by + 20, 3.1, i < count ? '#ffd25e' : '#8a7788');
+        }
+      }
+    });
   }
 
   /* ---------- the soil behind the portrait controls continues the land's own ground ---------- */
@@ -1082,6 +1340,7 @@
       time += dt;
       squash = Math.max(0, squash - dt * 7);
       shake = Math.max(0, shake - dt * 3);
+      bump = Math.max(0, bump - dt * 5);
     }
     if (mode === 'intro') {
       acc = 0;
@@ -1089,6 +1348,11 @@
       readInput();
       S.play('title');
       if (opening >= OPENING) endOpening();
+    } else if (mode === 'map') {
+      acc = 0;
+      mapT += dt;
+      readInput();
+      if (mapT >= MAP) endMap();
     } else if (mode === 'play') {
       if (turn >= 1) acc += dt;                 // the page finishes turning before anything moves
       while (acc >= C.DT) {
@@ -1097,7 +1361,7 @@
         handle(g.events);
         if (turn < 1) { acc = 0; break; }
         if (mode !== 'play') break;
-        if (g.state === 'rescue' && g.stateT > 4) {
+        if (g.state === 'rescue' && g.stateT > 7.2) {
           mode = 'won';
           saveBest();
           $('wonscore').textContent = 'Score ' + g.score;
@@ -1120,6 +1384,7 @@
     const scene = g ? g.route[g.idx] : C.journeyScreens(1)[0];
     S.ambience(scene.land.id, scene.screen.pits.some((p) => p.kind === 'stream'));
     draw(mode === 'paused' ? 0 : dt);
+    if ($('howto').classList.contains('show')) drawHow();
     requestAnimationFrame(frame);
   }
 
@@ -1137,10 +1402,6 @@
     table = table.concat(lost).sort((a, b) => b.score - a.score).slice(0, 10);
     store.set('table2', table);
     shared(lost);
-  }
-  if (!document.body.classList.contains('desktop') && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !navigator.standalone) {
-    $('hometip').hidden = false;
-    $('hometip').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'For full screen: tap Share, then Add to Home Screen.' : 'For full screen: open the browser menu, then Add to Home screen.';
   }
   resize();
   toTitle();
@@ -1177,6 +1438,6 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForUpdate(); });
   lookForUpdate();
   // used by the automated browser check
-  window.__game = () => ({ g, mode, prefs, saves, turn, opening });
+  window.__game = () => ({ g, mode, prefs, saves, turn, opening, cam, V });
 })();
 
