@@ -19,7 +19,7 @@
   let skill = Math.max(2, store.get('skill', 3));
   const wasMuted = store.get('muted', false);
   const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
-  let saves = store.get('saves', {}), leftFrom = null, wake = null;
+  let saves = store.get('saves2', {}), leftFrom = null, wake = null;
   const OUTFITS = [
     {},
     { tunic: '#c8485a', tunicDark: '#93303f', cap: '#8e2b3e', scarf: '#ffe27a' },
@@ -181,7 +181,7 @@
     const old = saves[g.skill];
     if (old && (old.journey > journey || (old.journey === journey && spotOf(old) > idx))) return;
     saves[g.skill] = { journey, idx, score, land: g.route[idx].land.id };
-    store.set('saves', saves);
+    store.set('saves2', saves);
   }
   /* older saves held only a screen number, counted before screens were added */
   function spotOf(at) {
@@ -308,7 +308,7 @@
   function markSkill() { document.querySelectorAll('[data-skill]').forEach((b) => b.classList.toggle('sel', +b.dataset.skill === skill)); }
   $('start').addEventListener('click', () => start(false));
   $('resumeland').addEventListener('click', () => start(true));
-  $('again').addEventListener('click', () => start(!!saves[skill]));
+  $('again').addEventListener('click', () => start(false));
   $('exit').addEventListener('click', leave);
   $('stay').addEventListener('click', stay);
   document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { S.init(); setPref(b.dataset.set, +b.dataset.v); S.sfx('blip'); }));
@@ -474,6 +474,8 @@
       }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
       else if (e.e === 'over') {
+        delete saves[g.skill];                 // out of tries: the next game starts from the beginning
+        store.set('saves2', saves);
         mode = 'over';
         const isBest = g.score > best;
         record();

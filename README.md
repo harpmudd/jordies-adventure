@@ -53,7 +53,9 @@ Jordie's outfit.
 
 ## Saving and high scores
 
-Your settings and the farthest land you reached are saved in the browser.
+Your settings are saved in the browser. If you leave partway through a game, you
+can carry on from the land you reached. Once you run out of tries, the next game
+starts from the beginning.
 
 The top ten scores are shared by everyone who plays at the address above, with
 the name they typed: after a game, type your name and tap **Add my score**. The list is public: it is kept in
