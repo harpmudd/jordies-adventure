@@ -50,7 +50,7 @@ function solve(skill, journey, idx) {
       }
       if (!ok || c.screenT > 45) continue;
       const h = c.hero;
-      const key = [h.x >> 1, h.y >> 1, h.ground ? 1 : 0, h.face, h.jump, h.k >> 1, h.boosted ? 1 : 0, Math.ceil(h.chain / 3), h.ran <= 11 ? 1 : 0, moving ? phase(c, sc, skill, journey) : 0].join();
+      const key = [h.x >> 1, h.y >> 1, h.ground ? 1 : 0, h.face, h.jump, h.k >> 1, h.boosted ? 1 : 0, Math.ceil(h.chain / 3), h.ran <= 11 ? 1 : 0, moving ? phase(c, sc, skill, journey, route[idx].land) : 0].join();
       if (seen.has(key)) continue;
       seen.add(key);
       queue.push(c);
@@ -59,8 +59,8 @@ function solve(skill, journey, idx) {
   return { ok: false, n, goal };
 }
 // where each creature on the screen is in its own cycle
-function phase(g, sc, skill, journey) {
-  const sp = C.SKILLS[skill].speed * (1 + 0.12 * (journey - 1));
+function phase(g, sc, skill, journey, land) {
+  const sp = C.pace(skill, journey, land);
   const part = (t, period) => Math.floor((t % period) / period * 12);
   return sc.spiders.filter((e) => skill >= e.min).map((e) => part(g.screenT * sp + e.offset, e.period))
     .concat(sc.flyers.filter((e) => skill >= e.min).map((e) => part(g.screenT + e.offset, Math.max(e.period / sp, 360 / (e.speed * sp) + 0.8)))).join('.');
@@ -93,7 +93,7 @@ function value(g) {
 }
 
 let failed = 0;
-const JOURNEYS = process.argv[2] ? [+process.argv[2]] : [1, 2, 3];
+const JOURNEYS = process.argv[2] ? [+process.argv[2]] : [1, 2, 3, 4];
 const LEVELS = process.argv[3] ? [+process.argv[3]] : [2, 3, 4];
 const ONLY = process.argv[4] !== undefined ? +process.argv[4] : null;
 for (const journey of JOURNEYS) {

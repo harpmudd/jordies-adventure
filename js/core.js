@@ -25,9 +25,9 @@
   const SKILLS = [
     null,
     null,                                    // 1 was a no-creature level, now retired; the numbers below stay put
-    { name: 'Easy',   creatures: true, speed: 1.0 },
-    { name: 'Medium', creatures: true, speed: 1.2 },
-    { name: 'Hard',   creatures: true, speed: 1.4 }
+    { name: 'Easy',   creatures: true, speed: 0.75, drain: DRAIN_FRAMES * 1.5 },   // fewer, slower creatures and longer energy
+    { name: 'Normal', creatures: true, speed: 1.0,  drain: DRAIN_FRAMES },
+    { name: 'Hard',   creatures: true, speed: 1.3,  drain: DRAIN_FRAMES }
   ];
 
   /* ---------- screen building blocks ---------- */
@@ -50,7 +50,7 @@
       scr({ haz: [fence(200)], sign: true }),
       scr({ haz: [fence(104), mound(210)] })
     ] },
-    { id: 'woods', name: 'The Whisperwood', screens: [
+    { id: 'woods', pace: 0.9, name: 'The Whisperwood', screens: [
       scr({ haz: [fence(108), fence(214)] }),
       scr({ haz: [mound(92), bramble(196, 30)] }),
       scr({ pits: [pit(132, 44, 'stream')], haz: [fence(250)], flyers: [hawk(46, 56, 5, 1.2)] }),
@@ -58,7 +58,7 @@
     ], extra: [
       scr({ pits: [pit(70, 40, 'stream'), pit(196, 56, 'stream')], flyers: [hawk(46, 62, 4.5, 0.5)] })
     ] },
-    { id: 'fields', name: 'Windy Downs', screens: [
+    { id: 'fields', pace: 0.95, name: 'Windy Downs', screens: [
       scr({ haz: [mound(84), mound(172), bramble(244, 30)] }),
       scr({ haz: [bramble(96, 32), fence(214)], pits: [pit(150, 42)] }),
       scr({ solids: [ledge(96, 40, 22), ledge(136, 48, 44)], haz: [mound(266)], flyers: [hawk(84, 56, 6, 2, 3)] }),
@@ -66,7 +66,7 @@
     ], extra: [
       scr({ haz: [bramble(64, 32), mound(160), bramble(228, 36)], flyers: [hawk(46, 66, 4, 1, 2)] })
     ] },
-    { id: 'cavern', name: 'Glimmer Deep', screens: [
+    { id: 'cavern', pace: 1, name: 'Glimmer Deep', screens: [
       scr({ haz: [spikes(96), spikes(180), spikes(262)], flyers: [bat(26, 50, 4.5, 2)] }),
       scr({ haz: [spikes(80, 12), mound(176), spikes(258)] }),
       scr({ pits: [pit(128, 58, 'chasm')], haz: [spikes(72), spikes(250, 14)], flyers: [bat(26, 56, 5, 0.6, 3)] }),
@@ -74,7 +74,7 @@
     ], extra: [
       scr({ haz: [spikes(62), spikes(130, 14), spikes(204), spikes(270, 12)], flyers: [bat(26, 60, 3.6, 0)] })
     ] },
-    { id: 'castle', name: 'The Squirrel Keep', screens: [
+    { id: 'castle', pace: 1.08, name: 'The Squirrel Keep', screens: [
       scr({ solids: [ledge(88, 34, 18, 'bench'), ledge(208, 44, 26, 'table')], haz: [haz('candles', 160, 12, 16, 200)],
             spiders: [spider(146, 8, 3.2, 0), spider(280, 8, 3.6, 1.4, 3)] }),
       scr({ haz: [haz('candles', 92, 12, 16, 200), fence(178), haz('skull', 252, 12, 13, 300)] }),
@@ -139,13 +139,16 @@
     g.hero.face = dir;
   }
 
+  /* how briskly creatures move: the level, how far into the journey, and how many rescues so far (no faster after the fourth) */
+  const pace = (skill, journey, land) => SKILLS[skill].speed * (land.pace || 1) * (1 + 0.12 * (Math.min(journey, 4) - 1));
+
   /* creature positions are pure functions of time on this screen, so they are fair and learnable */
   function creatures(g) {
     const sk = SKILLS[g.skill];
     const out = [];
     if (!sk.creatures) return out;
     const s = g.route[g.idx].screen;
-    const sp = sk.speed * (1 + 0.12 * (g.journey - 1));
+    const sp = pace(g.skill, g.journey, g.route[g.idx].land);
     s.flyers.forEach((f) => {
       if (g.skill < f.min) return;
       const speed = f.speed * sp;
@@ -228,7 +231,7 @@
     const h = g.hero;
     const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-    if (++g.tick >= DRAIN_FRAMES) {
+    if (++g.tick >= SKILLS[g.skill].drain) {
       g.tick = 0;
       if (--g.energy <= 0) { g.energy = 0; die(g, 'tired'); return; }
     }
@@ -386,7 +389,7 @@
     enter(g, 0, 1);
   }
 
-  const api = { W, H, GY, DT, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, step, enter, creatures, treatsOf, nextJourney, journeyScreens, solidsOf };
+  const api = { W, H, GY, DT, pace, HALF, TALL, LOW, ENERGY, ARC, SKILLS, LANDS, newGame, step, enter, creatures, treatsOf, nextJourney, journeyScreens, solidsOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);
 
