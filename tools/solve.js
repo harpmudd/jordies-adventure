@@ -50,7 +50,7 @@ function solve(skill, journey, idx) {
       }
       if (!ok || c.screenT > 45) continue;
       const h = c.hero;
-      const key = [h.x >> 1, h.y >> 1, h.ground ? 1 : 0, h.face, h.jump, h.k >> 1, h.boosted ? 1 : 0, h.ran <= 11 ? 1 : 0, moving ? phase(c, sc, skill, journey) : 0].join();
+      const key = [h.x >> 1, h.y >> 1, h.ground ? 1 : 0, h.face, h.jump, h.k >> 1, h.boosted ? 1 : 0, Math.ceil(h.chain / 3), h.ran <= 11 ? 1 : 0, moving ? phase(c, sc, skill, journey) : 0].join();
       if (seen.has(key)) continue;
       seen.add(key);
       queue.push(c);

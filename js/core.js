@@ -18,6 +18,7 @@
   };
   const FALL = 2.5 * S;                      // per frame, once past the end of an arc or off an edge
   const BUFFER = 8;                          // a press this soon before landing still counts
+  const CHAIN = 14;                          // a press this soon after landing is the big leap, as in the original
   const RAN = 11;                            // frames after letting go that still count as running
   const ENERGY = 15, DRAIN_FRAMES = 150;     // one unit every two and a half seconds
 
@@ -111,7 +112,7 @@
   }
 
   function newHero(x, y) {
-    return { x, y, vx: 0, vy: 0, face: 1, ground: true, duck: false, jump: null, k: 0, y0: y, ran: 999, boosted: false, buffer: 0, walkT: 0 };
+    return { x, y, vx: 0, vy: 0, face: 1, ground: true, duck: false, jump: null, k: 0, y0: y, ran: 999, boosted: false, buffer: 0, chain: 0, walkT: 0 };
   }
 
   function newGame(skill, opts) {
@@ -183,14 +184,19 @@
     h.ground = false;
     h.duck = false;
     h.buffer = 0;
+    h.chain = 0;
     g.events.push({ e: kind === 'leap' ? 'leap' : 'jump', x: h.x, y: h.y });
   }
 
   /* One button, two presses. On the ground: straight up when still, a short jump forward when running.
-     Once more while in the air, at any moment: the big leap forward. */
+     Once more while in the air, at any moment, or just as you land: the big leap forward. */
   function press(g) {
     const h = g.hero;
-    if (h.ground) { startJump(g, h.ran <= RAN ? 'small' : 'hop'); return; }
+    if (h.ground) {
+      if (h.chain > 0) { h.boosted = true; startJump(g, 'leap'); }
+      else startJump(g, h.ran <= RAN ? 'small' : 'hop');
+      return;
+    }
     if (!h.boosted) { h.boosted = true; startJump(g, 'leap'); }
     else h.buffer = BUFFER;
   }
@@ -239,6 +245,7 @@
         h.walkT += DT;
       }
       h.buffer = 0;
+      if (h.chain > 0) h.chain--;
       h.vx = dx * 60;
     } else {
       if (h.buffer > 0) h.buffer--;
@@ -289,6 +296,7 @@
       if (!h.ground) {
         h.ground = true;
         h.boosted = false;
+        h.chain = h.jump ? CHAIN : 0;
         h.jump = null;
         h.vx = 0;
         g.events.push({ e: 'land', x: h.x, y: h.y });
