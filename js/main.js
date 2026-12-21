@@ -216,8 +216,11 @@
     $('start').textContent = b.hidden ? 'Play' : 'Start over';
     $('start').className = b.hidden ? 'primary' : 'plain';
   }
+  /* a real name is something typed that is not the placeholder 'Player' */
+  function realName(n) { return !!n && n.trim() !== '' && n.trim().toLowerCase() !== 'player'; }
+  function savedName() { const n = store.get('name', ''); return realName(n) ? n.trim() : ''; }
   /* a run that is swiped away mid-game still reaches the score table next time */
-  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over') store.set('unsent2', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
+  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over') store.set('unsent2', { name: savedName() || 'Player', score: g.score, skill: g.skill }); }
   function unstash() { store.set('unsent2', null); }
   function keepAwake() {
     if (!navigator.wakeLock || wake) return;
@@ -272,7 +275,7 @@
     unstash();
     entry = null;
     if (!g || g.score <= 0) return;
-    const e = { name: store.get('name', 'Player'), score: g.score, skill: g.skill };
+    const e = { name: savedName() || 'Player', score: g.score, skill: g.skill };
     pending = e;
     latest = e;
     const next = table.concat(e).sort((a, b) => b.score - a.score).slice(0, 10);
@@ -287,6 +290,7 @@
   let latest = null, flash = null;      // the run just finished, and the score to flash on the High scores screen
   function shared(body) {
     if (!SHARED) return;
+    if (body && !realName(body.name)) return;   // never post an unnamed score
     fetch(SHARED, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : {})
       .then((r) => (r.ok ? r.json() : null))
       .then((list) => { if (Array.isArray(list)) { family = list; showScores(); } })
@@ -319,9 +323,10 @@
     $('scorehead').textContent = family ? 'Family high scores' : 'High scores';
   }
   $('name').addEventListener('input', () => {
-    const name = $('name').value.trim() || 'Player';
+    const typed = $('name').value.trim(), name = typed || 'Player';
+    $('nameerr').hidden = true;
     if (pending) pending.name = name;
-    store.set('name', name);
+    if (realName(typed)) store.set('name', typed);
     if (!entry) return;
     entry.name = name;
     store.set('table2', table);
@@ -369,8 +374,12 @@
     $('addscore').hidden = $('namerow').hidden;
     $('again').textContent = won ? 'Play again' : 'Try again';
     $('again').className = $('namerow').hidden ? 'primary' : 'plain';
-    $('name').value = pending && pending.name !== 'Player' ? pending.name : '';
-    $('name').placeholder = 'Player';
+    const known = savedName();
+    $('name').value = known || (pending && realName(pending.name) ? pending.name : '');
+    if (pending && known) pending.name = known;
+    if (entry && known) entry.name = known;
+    $('name').placeholder = 'Your name';
+    $('nameerr').hidden = true;
     showScores();
     S.stop();
     if (!won) S.sfx('over');
@@ -380,6 +389,11 @@
      a score good enough for the top ten is then shown there, flashing */
   function addScore() {
     if (mode !== 'over') return;
+    if (!$('namerow').hidden && !realName($('name').value)) {
+      $('nameerr').hidden = false;
+      $('name').focus();
+      return;
+    }
     $('name').blur();
     S.sfx('blip');
     const mine = latest && topTen(family || table, latest) ? latest : null;

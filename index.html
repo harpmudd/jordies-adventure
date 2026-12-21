@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.21.1732">
+<meta name="version" content="2026.12.21.1818">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -313,6 +313,8 @@
   .options .opt > span { flex: 0 0 6.2em; font-size: 16px; }
   .options button { font-size: 16px; min-height: 44px; padding: 6px 2px; }
   #namerow { font-size: 17px; font-weight: 700; margin: 10px 0 4px; }
+  #nameerr { color: #b3261e; font-weight: 700; font-size: 15px; margin: 2px 0 6px; }
+  #nameerr[hidden] { display: none; }
   #namerow span { display: block; margin-bottom: 6px; }
   #name { font-size: 20px; width: 100%; max-width: 15em; margin: 0; padding: 9px 12px; border: 3px solid var(--ink); border-radius: 10px; }
   @media (orientation: portrait) {
@@ -420,7 +422,8 @@
 
 <div class="panel" id="over"><div class="card"><h2>What an adventure!</h2>
   <p id="overscore"></p>
-  <label id="namerow" hidden><span>Type your name</span><input id="name" maxlength="12" autocomplete="off" enterkeyhint="done"></label>
+  <label id="namerow" hidden><span>Type your name</span><input id="name" maxlength="12" autocomplete="off" enterkeyhint="done" required></label>
+  <p id="nameerr" hidden>Please type your name first</p>
   <button class="primary" id="addscore" hidden>Add my score</button>
   <button class="primary" id="again">Try again</button>
   <button class="plain" id="menu">Title screen</button>
@@ -434,11 +437,11 @@
   <button class="plain" id="finish">Title screen</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.21.1732"></script>
-<script src="js/core.js?v=2026.12.21.1732"></script>
-<script src="js/art.js?v=2026.12.21.1732"></script>
-<script src="js/audio.js?v=2026.12.21.1732"></script>
-<script src="js/main.js?v=2026.12.21.1732"></script>
+<script src="js/story.js?v=2026.12.21.1818"></script>
+<script src="js/core.js?v=2026.12.21.1818"></script>
+<script src="js/art.js?v=2026.12.21.1818"></script>
+<script src="js/audio.js?v=2026.12.21.1818"></script>
+<script src="js/main.js?v=2026.12.21.1818"></script>
 </body>
 </html>
 
