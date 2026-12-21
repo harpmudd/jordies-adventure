@@ -15,7 +15,7 @@
   };
 
   let scale = 3, g = null, mode = 'title', painted = '', best = store.get('best2', 0);
-  let table = store.get('table2', best ? [{ name: 'Player', score: best, skill: 3 }] : []), entry = null;
+  let table = store.get('table2', []).filter((e) => e.name && e.name.trim().toLowerCase() !== 'player'), entry = null;
   let skill = Math.max(2, store.get('skill', 3));
   const wasMuted = store.get('muted', false);
   const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
@@ -278,6 +278,9 @@
     const e = { name: savedName() || 'Player', score: g.score, skill: g.skill };
     pending = e;
     latest = e;
+    if (realName(e.name)) keepScore(e);          // an unnamed score is not kept until it has a name
+  }
+  function keepScore(e) {
     const next = table.concat(e).sort((a, b) => b.score - a.score).slice(0, 10);
     if (!next.includes(e)) return;
     table = next;
@@ -327,7 +330,9 @@
     $('nameerr').hidden = true;
     if (pending) pending.name = name;
     if (realName(typed)) store.set('name', typed);
-    if (!entry) return;
+    if (!entry && pending && realName(typed)) keepScore(pending);
+    else if (entry && !realName(typed)) { table = table.filter((e) => e !== entry); entry = null; store.set('table2', table); }
+    if (!entry) { showScores(); return; }
     entry.name = name;
     store.set('table2', table);
     showScores();
