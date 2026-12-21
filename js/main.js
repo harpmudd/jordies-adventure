@@ -242,6 +242,7 @@
     send();
     if (mode === 'play') mode = 'paused';
     show('bye');
+    $('byetitle').hidden = leftFrom.mode === 'title';       // already at the title: nothing to go back to
     document.body.classList.add('leaving');
     S.suspend();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -353,6 +354,15 @@
   $('again').addEventListener('click', () => start(false));
   $('exit').addEventListener('click', leave);
   $('stay').addEventListener('click', stay);
+  /* from the goodbye card back to the title: a game in progress is kept like Quit to title does, a finished one is already kept */
+  $('byetitle').addEventListener('click', () => {
+    const from = leftFrom.mode;
+    document.body.classList.remove('leaving');
+    S.resume();
+    if (from === 'won') { mode = 'won'; endGame(true); return; }       // a rescue not yet put on the table: name it first
+    if (from !== 'over' && from !== 'title') record();
+    toTitle();
+  });
   document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { S.init(); setPref(b.dataset.set, +b.dataset.v); S.sfx('blip'); }));
   $('menu').addEventListener('click', toTitle);
   /* the game is finished, out of tries or after a rescue: keep the score and offer to put a name to it */
