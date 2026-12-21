@@ -62,7 +62,7 @@ can carry on from the land you reached. Once you run out of tries, the next game
 starts from the beginning.
 
 **High scores** is on the title screen. The top ten are shared by everyone who plays at the address above, with
-the name they typed: after a game, type your name and tap **Add my score**. The list is public: it is kept in
+the name they typed: after a game, type your name and tap **Add my score**. A top-ten score then flashes in its place on the list. The list is public: it is kept in
 [scores.json](../../blob/scores/scores.json) in this repository.
 
 From December 1 to Christmas Day the game dresses up for Christmas.

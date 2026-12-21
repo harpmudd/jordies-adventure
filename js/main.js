@@ -283,6 +283,7 @@
     if (!g || g.score <= 0) return;
     const e = { name: store.get('name', 'Player'), score: g.score, skill: g.skill };
     pending = e;
+    latest = e;
     const next = table.concat(e).sort((a, b) => b.score - a.score).slice(0, 10);
     if (!next.includes(e)) return;
     table = next;
@@ -292,6 +293,7 @@
   /* shared family table: set SHARED to the relay's /scores address to switch it on (see server/) */
   const SHARED = 'https://jordies-adventure-scores.harpmudd.workers.dev/scores';
   let family = null, pending = null;
+  let latest = null, flash = null;      // the run just finished, and the score to flash on the High scores screen
   function shared(body) {
     if (!SHARED) return;
     fetch(SHARED, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : {})
@@ -302,8 +304,13 @@
   /* sent once, after the player has had the chance to type a name */
   function send() { if (pending) { shared(pending); pending = null; } }
 
+  const same = (a, b) => a === b || (a.name === b.name && a.score === b.score && a.skill === b.skill);
+  const topTen = (rows, e) => rows.some((r) => same(r, e)) || rows.length < 10 || e.score > rows[9].score;
   function showScores() {
-    const rows = family || table;
+    let rows = family || table;
+    // the family list may not have caught up with a score only just sent, so put it in its place meanwhile
+    if (flash && !rows.some((r) => same(r, flash))) rows = rows.concat(flash).sort((a, b) => b.score - a.score).slice(0, 10);
+    const flashing = flash && rows.find((r) => same(r, flash));
     const mine = (e) => e === entry || (family && entry && e.name === entry.name && e.score === entry.score);
     document.querySelectorAll('.scores').forEach((list) => {
       list.textContent = '';
@@ -312,7 +319,8 @@
         li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[3]).name;
         pts.textContent = e.score;
         li.append(pts);
-        li.classList.toggle('new', !!mine(e));
+        li.classList.toggle('new', !!mine(e) || e === flashing);
+        li.classList.toggle('flash', e === flashing);
         list.append(li);
       });
     });
@@ -368,12 +376,18 @@
     if (!won) S.sfx('over');
     show('over');
   }
-  /* the name goes on the table (and to the family list, once) and it is back to the title, scores open */
+  /* the name goes on the table (and to the family list, once) and it is back to the title;
+     a score good enough for the top ten is then shown there, flashing */
   function addScore() {
     if (mode !== 'over') return;
     $('name').blur();
     S.sfx('blip');
+    const mine = latest && topTen(family || table, latest) ? latest : null;
     toTitle();
+    if (!mine) return;
+    flash = mine;
+    showScores();
+    show('scores');
   }
   /* settings open from the title or from pause, and Done goes back to whichever it was */
   let settingsFrom = 'title';
@@ -385,8 +399,8 @@
     show('settings');
   }
   document.querySelectorAll('.settings').forEach((b) => b.addEventListener('click', openSettings));
-  $('scorebtn').addEventListener('click', () => { S.init(); S.sfx('blip'); showScores(); shared(); show('scores'); });
-  $('scoresdone').addEventListener('click', () => { S.sfx('blip'); show('title'); });
+  $('scorebtn').addEventListener('click', () => { S.init(); S.sfx('blip'); flash = null; showScores(); shared(); show('scores'); });
+  $('scoresdone').addEventListener('click', () => { S.sfx('blip'); flash = null; showScores(); show('title'); });
   $('done').addEventListener('click', () => { S.sfx('blip'); show(settingsFrom); });
   $('howbtn').addEventListener('click', () => { S.sfx('blip'); show('howto'); });
   $('howdone').addEventListener('click', () => { S.sfx('blip'); show('settings'); });
