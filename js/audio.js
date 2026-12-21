@@ -67,24 +67,27 @@
   Object.values(SONGS).forEach((s) => { s.notes = melody(s.tune); s.prog = s.chords.split(/\s+/); });
   /* from the 1st of December through Christmas Day sleigh bells ride along with the music (not in the cavern) */
   const XMAS = !!(root.Art && root.Art.xmas);
-  /* an optional gentler mix to compare by ear: open the game once with ?audio=soft to switch it on, ?audio=old to switch it off.
-     It swaps the squeezing compressor for a safety limiter, cuts the rumble below about 55 Hz and quietens the sleigh bells. */
-  const SOFT = (() => {
+  /* optional mixes to compare by ear: open the game once with ?audio=NAME and it is remembered; ?audio=old goes back.
+     soft: a safety limiter instead of the squeezing compressor, no rumble below about 55 Hz, quieter sleigh bells.
+     thin: soft, but with everything below about 150 Hz removed (a test: does a phone speaker's bass distortion go away?).
+     long: soft, with a larger audio buffer (a test: does the crackle come from the phone struggling to keep up?). */
+  const MODE = (() => {
     try {
-      const m = /[?&]audio=(soft|old)/.exec(root.location.search || '');
+      const m = /[?&]audio=(soft|thin|long|old)/.exec(root.location.search || '');
       if (m) root.localStorage.setItem('thistle.audio', m[1]);
-      return root.localStorage.getItem('thistle.audio') === 'soft';
-    } catch (e) { return false; }
+      return root.localStorage.getItem('thistle.audio') || 'old';
+    } catch (e) { return 'old'; }
   })();
+  const SOFT = MODE === 'soft' || MODE === 'thin' || MODE === 'long';
 
   function init() {
     if (ac) { if (!held && ac.state !== 'running') ac.resume(); return; }
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return;
     if (navigator.audioSession) navigator.audioSession.type = 'playback';   // iOS: play even with the ringer off
-    ac = new AC();
+    ac = MODE === 'long' ? new AC({ latencyHint: 'playback' }) : new AC();
     master = ac.createGain();
-    master.gain.value = SOFT ? 1.15 : 0.8;
+    master.gain.value = MODE === 'thin' ? 1.6 : SOFT ? 1.15 : 0.8;
     const comp = ac.createDynamicsCompressor();
     if (SOFT) { comp.threshold.value = -4; comp.knee.value = 3; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.12; }
     master.connect(comp);
@@ -99,7 +102,7 @@
     if (SOFT) {
       const rumble = ac.createBiquadFilter();
       rumble.type = 'highpass';
-      rumble.frequency.value = 55;
+      rumble.frequency.value = MODE === 'thin' ? 150 : 55;
       rumble.Q.value = 0.7;
       musicBus.connect(rumble);
       rumble.connect(warm);
