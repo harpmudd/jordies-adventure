@@ -67,6 +67,15 @@
   Object.values(SONGS).forEach((s) => { s.notes = melody(s.tune); s.prog = s.chords.split(/\s+/); });
   /* from the 1st of December through Christmas Day sleigh bells ride along with the music (not in the cavern) */
   const XMAS = !!(root.Art && root.Art.xmas);
+  /* an optional gentler mix to compare by ear: open the game once with ?audio=soft to switch it on, ?audio=old to switch it off.
+     It swaps the squeezing compressor for a safety limiter, cuts the rumble below about 55 Hz and quietens the sleigh bells. */
+  const SOFT = (() => {
+    try {
+      const m = /[?&]audio=(soft|old)/.exec(root.location.search || '');
+      if (m) root.localStorage.setItem('thistle.audio', m[1]);
+      return root.localStorage.getItem('thistle.audio') === 'soft';
+    } catch (e) { return false; }
+  })();
 
   function init() {
     if (ac) { if (!held && ac.state !== 'running') ac.resume(); return; }
@@ -75,8 +84,9 @@
     if (navigator.audioSession) navigator.audioSession.type = 'playback';   // iOS: play even with the ringer off
     ac = new AC();
     master = ac.createGain();
-    master.gain.value = 0.8;
+    master.gain.value = SOFT ? 1.15 : 0.8;
     const comp = ac.createDynamicsCompressor();
+    if (SOFT) { comp.threshold.value = -4; comp.knee.value = 3; comp.ratio.value = 20; comp.attack.value = 0.002; comp.release.value = 0.12; }
     master.connect(comp);
     comp.connect(ac.destination);
     musicBus = ac.createGain();
@@ -86,7 +96,14 @@
     warm.type = 'lowpass';
     warm.frequency.value = 3800;
     warm.Q.value = 0.5;
-    musicBus.connect(warm);
+    if (SOFT) {
+      const rumble = ac.createBiquadFilter();
+      rumble.type = 'highpass';
+      rumble.frequency.value = 55;
+      rumble.Q.value = 0.7;
+      musicBus.connect(rumble);
+      rumble.connect(warm);
+    } else musicBus.connect(warm);
     warm.connect(master);
     sfxBus = ac.createGain();
     sfxBus.gain.value = sfxOn ? SFX_VOL : 0;
@@ -255,7 +272,7 @@
         noise(musicBus, nextT, 0.03, inBar % 2 ? 0.035 : 0.018, 7000);
       }
       if (XMAS && songName !== 'cavern') {
-        const v = inBar % 2 ? 0.018 : 0.034;
+        const v = SOFT ? (inBar % 2 ? 0.012 : 0.022) : (inBar % 2 ? 0.018 : 0.034);
         for (let k = 0; k < 3; k++) noise(musicBus, nextT + k * 0.017, 0.07, v * (1 - k * 0.25), 6500);
         if (inBar % 2 === 0) { tone(musicBus, 'sine', 4186, nextT, 0.09, 0.008); tone(musicBus, 'sine', 5274, nextT + 0.01, 0.07, 0.006); }
       }
