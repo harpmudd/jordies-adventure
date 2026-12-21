@@ -49,8 +49,7 @@ hurt you.
 
 **Music** turns the music off and on, and **Leave** saves your place and silences the game.
 **Settings** has sound, button size, which side the jump button is on, Jordie's
-outfit, picture instructions, and a **Practice** screen where
-nothing can cost a try.
+outfit and picture instructions.
 
 On a phone held upright the view is closer and follows Jordie. Sideways, or on a
 computer, the whole screen shows.

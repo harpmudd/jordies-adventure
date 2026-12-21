@@ -181,16 +181,6 @@
     else { mode = 'intro'; opening = 0; document.body.classList.add('story'); }
     show(null);
   }
-  function practice() {
-    S.init();
-    S.sfx('blip');
-    g = C.newPractice();
-    keepAwake();
-    mode = 'play';
-    parts = []; floats = []; painted = ''; camSnap = true; deadAt = null; banner = null;
-    iris = 0; turn = 1; flyby = 9; pendingMap = 0;
-    show(null);
-  }
   function toTitle() {
     send();
     document.body.classList.remove('story');
@@ -403,7 +393,6 @@
   let settingsFrom = 'title';
   function openSettings() {
     settingsFrom = mode === 'paused' ? 'paused' : 'title';
-    $('practice').hidden = settingsFrom !== 'title';
     S.init();
     S.sfx('blip');
     show('settings');
@@ -414,7 +403,6 @@
   $('done').addEventListener('click', () => { S.sfx('blip'); show(settingsFrom); });
   $('howbtn').addEventListener('click', () => { S.sfx('blip'); show('howto'); });
   $('howdone').addEventListener('click', () => { S.sfx('blip'); show('settings'); });
-  $('practice').addEventListener('click', practice);
   $('addscore').addEventListener('click', addScore);
   $('finish').addEventListener('click', () => { S.sfx('blip'); endGame(true); });
   $('quit').addEventListener('click', () => { record(); S.resume(); toTitle(); });
