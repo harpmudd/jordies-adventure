@@ -1,61 +1,61 @@
 [
  {
-  "name": "Mike",
-  "score": 26400,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
-  "name": "Player",
-  "score": 10500,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
-  "name": "Poppy",
+  "name": "Bluebell",
   "score": 2400,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Bluebell",
+  "name": "Ginger",
   "score": 2100,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Sunny",
+  "name": "Mossy",
   "score": 1800,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Tumble",
+  "name": "Acorn Annie",
   "score": 1600,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Hopper",
+  "name": "Nutmeg",
   "score": 1400,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Acorn Annie",
+  "name": "Pepper",
   "score": 1200,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Nutmeg",
+  "name": "Hopper",
   "score": 1000,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Ginger",
+  "name": "Juniper",
   "score": 800,
+  "skill": 3,
+  "date": "2026-12-21"
+ },
+ {
+  "name": "Tumble",
+  "score": 600,
+  "skill": 3,
+  "date": "2026-12-21"
+ },
+ {
+  "name": "Clover",
+  "score": 400,
   "skill": 3,
   "date": "2026-12-21"
  }
