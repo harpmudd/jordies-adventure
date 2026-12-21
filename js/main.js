@@ -1507,6 +1507,9 @@
     b.textContent = 'Updating\u2026';
     if (navigator.onLine === false) { b.textContent = 'No internet right now'; return; }
     stash();
+    // asking for the latest version starts clean: the saved places go, and the reload lands on the title
+    Object.keys(saves).forEach((k) => delete saves[k]);
+    store.set('saves2', saves);
     freshen(Date.now());
   }));
   document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION; });
