@@ -1155,7 +1155,7 @@
     cardinals(dt);
     ambient(land.id, dt);
     // snow falls behind every character, so it never hides a hazard's edge
-    if (A.xmas && (land.id === 'village' || land.id === 'woods' || land.id === 'fields')) snow(dt);
+    if (A.xmas && !LITE && (land.id === 'village' || land.id === 'woods' || land.id === 'fields')) snow(dt);
 
     if (screen.goal) {
       const q = screen.goal;
@@ -1386,6 +1386,10 @@
     st.setProperty('--soil-crown', crown ? svgURL(240, 70, crown) : 'none');
   }
 
+  /* ?lite=1 (a test switch): Christmas without the falling snow and twinkling lights, to find out whether they slow a phone */
+  const LITE = /[?&]lite=1/.test(location.search);
+  A.lite = LITE;
+  if (LITE) document.body.classList.add('lite');
   /* ---------- Christmas trim for the menus ---------- */
   if (A.xmas) {
     document.body.classList.add('xmas');

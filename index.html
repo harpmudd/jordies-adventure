@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.21.1708">
+<meta name="version" content="2026.12.21.1717">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -250,6 +250,7 @@
   .garland::before, .garland::after { content: ""; position: absolute; inset: -6px 0; animation: twinkle 2.3s ease-in-out infinite alternate; }
   .garland::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='30'%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23ff9a8a' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23ff9a8a' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='10' cy='16' r='9' fill='url(%23g0)'/%3E%3Cellipse cx='10' cy='15' rx='1.2' ry='1.8' fill='%23ffffff' fill-opacity='.85'/%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%239dffb4' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%239dffb4' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='50' cy='16' r='9' fill='url(%23g1)'/%3E%3Cellipse cx='50' cy='15' rx='1.2' ry='1.8' fill='%23ffffff' fill-opacity='.85'/%3E%3C/svg%3E") 0 0 / 80px 30px repeat-x; }
   .garland::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='30'%3E%3CradialGradient id='g0'%3E%3Cstop offset='0' stop-color='%23ffe58a' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23ffe58a' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='30' cy='16' r='9' fill='url(%23g0)'/%3E%3Cellipse cx='30' cy='15' rx='1.2' ry='1.8' fill='%23ffffff' fill-opacity='.85'/%3E%3CradialGradient id='g1'%3E%3Cstop offset='0' stop-color='%23a8dcff' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23a8dcff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle cx='70' cy='16' r='9' fill='url(%23g1)'/%3E%3Cellipse cx='70' cy='15' rx='1.2' ry='1.8' fill='%23ffffff' fill-opacity='.85'/%3E%3C/svg%3E") 0 0 / 80px 30px repeat-x; animation-duration: 1.7s; animation-delay: -1.1s; }
+  body.lite .garland::before, body.lite .garland::after { animation: none; opacity: .6; }
   @keyframes twinkle { from { opacity: .08; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .garland::before, .garland::after { animation: none; opacity: .5; } }
   body.xmas .logo .sub { border-top-color: var(--ink); }
@@ -433,11 +434,11 @@
   <button class="plain" id="finish">Title screen</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.21.1708"></script>
-<script src="js/core.js?v=2026.12.21.1708"></script>
-<script src="js/art.js?v=2026.12.21.1708"></script>
-<script src="js/audio.js?v=2026.12.21.1708"></script>
-<script src="js/main.js?v=2026.12.21.1708"></script>
+<script src="js/story.js?v=2026.12.21.1717"></script>
+<script src="js/core.js?v=2026.12.21.1717"></script>
+<script src="js/art.js?v=2026.12.21.1717"></script>
+<script src="js/audio.js?v=2026.12.21.1717"></script>
+<script src="js/main.js?v=2026.12.21.1717"></script>
 </body>
 </html>
 

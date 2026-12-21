@@ -1227,7 +1227,7 @@
     }
     // each bulb swells and fades at its own pace
     scene.lights.forEach((b, i) => {
-      const k = 0.5 + 0.5 * Math.sin(t * (1.7 + (i * 7 % 5) * 0.34) + i * 2.4);
+      const k = root.Art && root.Art.lite ? 0.8 : 0.5 + 0.5 * Math.sin(t * (1.7 + (i * 7 % 5) * 0.34) + i * 2.4);
       c.globalAlpha = 0.25 + 0.75 * k;
       halo(c, b.x, b.y, 2.6 + 2.2 * k, b.b[1]);
       c.globalAlpha = 1;
