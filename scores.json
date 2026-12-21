@@ -6,6 +6,12 @@
   "date": "2026-12-21"
  },
  {
+  "name": "Mike",
+  "score": 24300,
+  "skill": 3,
+  "date": "2026-12-21"
+ },
+ {
   "name": "Redkatt",
   "score": 9200,
   "skill": 3,
@@ -50,12 +56,6 @@
  {
   "name": "Redkatt",
   "score": 6900,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
-  "name": "Redkatt",
-  "score": 6800,
   "skill": 3,
   "date": "2026-12-21"
  }
