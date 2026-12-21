@@ -1,12 +1,12 @@
 [
  {
-  "name": "Nutmeg",
+  "name": "Winnie",
   "score": 2400,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Bluebell",
+  "name": "Gizmo",
   "score": 2100,
   "skill": 3,
   "date": "2026-12-21"
@@ -18,43 +18,43 @@
   "date": "2026-12-21"
  },
  {
-  "name": "Hopper",
+  "name": "Jack",
   "score": 1600,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Jack",
+  "name": "Nutmeg",
   "score": 1400,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Acorn Annie",
+  "name": "Juniper",
   "score": 1200,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Juniper",
+  "name": "Mossy",
   "score": 1000,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Winnie",
+  "name": "Hopper",
   "score": 800,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Gizmo",
+  "name": "Bluebell",
   "score": 600,
   "skill": 3,
   "date": "2026-12-21"
  },
  {
-  "name": "Mossy",
+  "name": "Acorn Annie",
   "score": 400,
   "skill": 3,
   "date": "2026-12-21"
