@@ -8,10 +8,10 @@
     friend: 'Dusty',
     keep: 'The Squirrel Keep',              // name of the last land
     intro: 'The Squirrel King has carried Dusty off to the Squirrel Keep. Jordie sets out across wood, down and cavern to bring Dusty home.',
-    again: 'The Squirrel King has run off with Dusty again. The way is longer now.',
+    again: 'The Squirrel King has snatched Dusty again! The way is harder and more dangerous now.',
     free: 'Dusty is free!',
     home: 'Dusty is home!',
-    after: 'But squirrels do not give up easily. The next journey is longer and quicker.',
+    after: 'But the Squirrel King is not finished! The next journey is harder and more dangerous.',
     // the opening scene, one line at a time
     opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Squirrel King snatches Dusty!', 'Off you go, Jordie. Bring Dusty home!'],
     // speech bubbles in the opening and at the rescue
