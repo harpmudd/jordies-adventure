@@ -506,12 +506,14 @@
   const kingBox = (x, y, s) => [x - 27 * s, y - 38 * s, x + 29 * s, y + 14 * s];
   const spots = {};
   /* a speech bubble beside its speaker: the first place clear of everyone, between the edges lo and hi */
-  function bubble(who, str, lo, hi, top, others) {
+  function bubble(who, str, lo, hi, top, others, under) {
     const lines = wrap(str, 11, Math.min(132, hi - lo - 24));
     const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18, h = lines.length * 13 + 9;
     const [l, t, r, b] = who, cx = (l + r) / 2, above = t - h - 10, beside = t - h / 2;
     const places = [[cx - w / 2, above], [cx + 8 - w, above], [cx - 8, above], [l - w - 11, beside], [r + 11, beside],
       [cx - w - 18, above - 22], [cx + 18, above - 22], [cx - w / 2, above - 40]];
+    // someone with a character right on top of them speaks from underneath, so the words are plainly theirs
+    if (under) places.unshift([cx - w / 2, b + 11], [cx + 10 - w, b + 8], [cx - 10, b + 8]);
     const boxes = [who].concat(others || []);
     const fit = places.map(([px, py]) => {
       const bx = Math.max(lo + 4, Math.min(hi - 4 - w, px)), by = Math.max(top || 3, Math.min(H - 4 - h, py));
@@ -557,7 +559,7 @@
     const jordie = folkBox(jx, GY), dusty = folkBox(dx, dy), king = kingBox(bx, by, 1.05);
     if (t > 0.5 && t < 2.6) bubble(dusty, says.hello, lo, hi, 48, [jordie, king]);
     else if (t > GRAB && t < 6) bubble(king, says.mine, lo, hi, 48, [jordie, dusty]);
-    else if (t > 6 && t < 7.2) bubble(dusty, says.help, lo, hi, 48, [jordie, king]);
+    else if (t > 6 && t < 7.2) bubble([dx - 12, dy - 28, dx + 12, dy], says.help, lo, hi, 48, [jordie, king], true);
     else if (t > 7.4) bubble(jordie, says.coming, lo, hi, 48);
   }
   /* the line of narration across the top, in view units */
