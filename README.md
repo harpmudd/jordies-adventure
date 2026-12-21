@@ -85,3 +85,5 @@ The game is plain HTML and JavaScript with no build step.
 - Lettering: [Berkshire Swash](https://fonts.google.com/specimen/Berkshire+Swash)
   and [Grandstander](https://fonts.google.com/specimen/Grandstander), from
   Google Fonts.
+
+The lettering is Berkshire Swash and Grandstander, bundled under the SIL Open Font License (see [fonts/](fonts/)).

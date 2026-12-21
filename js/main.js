@@ -227,7 +227,7 @@
     $('start').className = b.hidden ? 'primary' : 'plain';
   }
   /* a run that is swiped away mid-game still reaches the score table next time */
-  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over' && mode !== 'won') store.set('unsent2', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
+  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over') store.set('unsent2', { name: store.get('name', 'Player'), score: g.score, skill: g.skill }); }
   function unstash() { store.set('unsent2', null); }
   function keepAwake() {
     if (!navigator.wakeLock || wake) return;
@@ -347,6 +347,27 @@
   $('stay').addEventListener('click', stay);
   document.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { S.init(); setPref(b.dataset.set, +b.dataset.v); S.sfx('blip'); }));
   $('menu').addEventListener('click', toTitle);
+  /* the game is finished, out of tries or after a rescue: keep the score and offer to put a name to it */
+  let wonBest = false;
+  function endGame(won) {
+    delete saves[g.skill];                 // the next game starts from the beginning
+    store.set('saves2', saves);
+    mode = 'over';
+    const isBest = won ? wonBest : g.score > best;
+    record();
+    $('overscore').textContent = 'Score ' + g.score + (isBest ? '  ·  new best!' : '');
+    $('namerow').hidden = !(entry || (SHARED && pending));
+    // when there is a score to keep, putting a name to it is the thing to do next
+    $('addscore').hidden = $('namerow').hidden;
+    $('again').textContent = won ? 'Play again' : 'Try again';
+    $('again').className = $('namerow').hidden ? 'primary' : 'plain';
+    $('name').value = pending && pending.name !== 'Player' ? pending.name : '';
+    $('name').placeholder = 'Player';
+    showScores();
+    S.stop();
+    if (!won) S.sfx('over');
+    show('over');
+  }
   /* the name goes on the table (and to the family list, once) and it is back to the title, scores open */
   function addScore() {
     if (mode !== 'over') return;
@@ -371,6 +392,7 @@
   $('howdone').addEventListener('click', () => { S.sfx('blip'); show('settings'); });
   $('practice').addEventListener('click', practice);
   $('addscore').addEventListener('click', addScore);
+  $('finish').addEventListener('click', () => { S.sfx('blip'); endGame(true); });
   $('quit').addEventListener('click', () => { record(); S.resume(); toTitle(); });
   $('resume').addEventListener('click', togglePause);
   $('pause').addEventListener('click', togglePause);
@@ -698,22 +720,7 @@
       }
       else if (e.e === 'respawn') { S.sfx('respawn'); deadAt = null; burst(g.hero.x, g.hero.y - 10, 14, '#bfffd0', 40); }
       else if (e.e === 'over') {
-        delete saves[g.skill];                 // out of tries: the next game starts from the beginning
-        store.set('saves2', saves);
-        mode = 'over';
-        const isBest = g.score > best;
-        record();
-        $('overscore').textContent = 'Score ' + g.score + (isBest ? '  ·  new best!' : '');
-        $('namerow').hidden = !(entry || (SHARED && pending));
-        // when there is a score to keep, putting a name to it is the thing to do next
-        $('addscore').hidden = $('namerow').hidden;
-        $('again').className = $('namerow').hidden ? 'primary' : 'plain';
-        $('name').value = pending && pending.name !== 'Player' ? pending.name : '';
-        $('name').placeholder = 'Player';
-        showScores();
-        S.stop();
-        S.sfx('over');
-        show('over');
+        endGame();
       } else if (e.e === 'rescue') {
         party = 0;
         S.stop();
@@ -1401,7 +1408,7 @@
         if (mode !== 'play') break;
         if (g.state === 'rescue' && g.stateT > 7.2) {
           mode = 'won';
-          saveBest();
+          wonBest = saveBest();
           $('wonscore').textContent = 'Score ' + g.score;
           show('won');
           break;

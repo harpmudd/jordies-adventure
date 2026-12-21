@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.21.1017">
+<meta name="version" content="2026.12.21.1026">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,6 +12,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jordie’s Adventure">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Jump, duck and leap through the woods to bring Dusty home from the Squirrel King. A gentle game for phones and computers.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Jordie’s Adventure">
+<meta property="og:description" content="Jump, duck and leap through the woods to bring Dusty home from the Squirrel King.">
+<meta property="og:url" content="https://harpmudd.github.io/jordies-adventure/">
+<meta property="og:image" content="https://harpmudd.github.io/jordies-adventure/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <style>
@@ -139,9 +148,10 @@
   }
   .version { font-size: 12px; text-align: right; margin: 2px 0; opacity: .7; }
 </style>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Grandstander:wght@500;800&display=swap">
 <style id="theme">
+  /* the lettering travels with the game, so it looks the same offline (licences sit beside the files) */
+  @font-face { font-family: 'Berkshire Swash'; font-weight: 400; font-display: swap; src: url(fonts/berkshire-swash.woff2) format('woff2'); }
+  @font-face { font-family: 'Grandstander'; font-weight: 500 800; font-display: swap; src: url(fonts/grandstander.woff2) format('woff2'); }
   :root { --ink: #2a1526; --gold: #f6c86a; --cream: #fff0c2; }
   html, body { background: #2b1a17; font-family: "Grandstander", "Trebuchet MS", system-ui, sans-serif; }
   #controls { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22180%22%20height%3D%22190%22%20viewBox%3D%220%200%20180%20190%22%3E%3Cg%20fill%3D%22%23fff%22%20opacity%3D%22.055%22%3E%3Cellipse%20cx%3D%2224%22%20cy%3D%2230%22%20rx%3D%229%22%20ry%3D%226%22/%3E%3Cellipse%20cx%3D%22120%22%20cy%3D%2296%22%20rx%3D%2213%22%20ry%3D%228%22/%3E%3Cellipse%20cx%3D%2278%22%20cy%3D%22150%22%20rx%3D%226%22%20ry%3D%224%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%2224%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%22104%22%20r%3D%222.5%22/%3E%3C/g%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%22.22%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%2062q30%2014%2056%202t44%208%2040-4%2040-6%22/%3E%3Cpath%20d%3D%22M56%2064q4%2022-10%2034%22/%3E%3Cpath%20d%3D%22M0%20172q40-16%2082-2t98%202%22/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg, #5a3a2a, #2f1d18 55%, #1c100f); }
@@ -413,13 +423,14 @@
   <p id="wonscore"></p>
   <p data-story="after"></p>
   <button class="primary" id="onward">Journey on</button>
+  <button class="plain" id="finish">Title screen</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.21.1017"></script>
-<script src="js/core.js?v=2026.12.21.1017"></script>
-<script src="js/art.js?v=2026.12.21.1017"></script>
-<script src="js/audio.js?v=2026.12.21.1017"></script>
-<script src="js/main.js?v=2026.12.21.1017"></script>
+<script src="js/story.js?v=2026.12.21.1026"></script>
+<script src="js/core.js?v=2026.12.21.1026"></script>
+<script src="js/art.js?v=2026.12.21.1026"></script>
+<script src="js/audio.js?v=2026.12.21.1026"></script>
+<script src="js/main.js?v=2026.12.21.1026"></script>
 </body>
 </html>
 
