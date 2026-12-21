@@ -1306,6 +1306,9 @@
     // Dusty is a girl: main.js draws her with this palette, or pass o.girl
     const dusty = !!o.girl || o.who === 'dusty' || o.scarf === '#3fb0a0' || o.tunic === '#c9a06a';
     const HAIR_G = '#a24a26', HAIR_GD = '#7a3218';
+    // neighbours bring their own skin, hair and style in o.look
+    const lk = o.look || {}, style = lk.hairStyle, girl = dusty || !!lk.girl;
+    const skin = lk.skin || SKIN, skinDk = lk.skinDark || SKIN_DK, hair = lk.hair || HAIR;
     const tunic = o.tunic || '#4fae4c', tunicDk = o.tunicDark || '#357f39', capCol = o.cap || '#a86b32', scarf = o.scarf || '#e2483d';
     const bootCol = o.boot || '#7a4424', bootDk = '#4a2614', legCol = '#4a3226', legBack = '#33221a';
     c.save();
@@ -1380,7 +1383,7 @@
       const b = a + bend;
       const hx = ex + Math.sin(b) * (3.1 + up), hy = ey + Math.cos(b) * (3.1 + up);
       if (part !== 2) limb(c, [sx, sy, ex, ey, hx, hy], 2.8, 2.3, i ? tunic : tunicDk);
-      if (part !== 1) { circle(c, hx, hy, 1.55, i ? SKIN : SKIN_DK); if (i) circle(c, hx - 0.4, hy - 0.5, 0.5, 'rgba(255,255,255,.35)'); }
+      if (part !== 1) { circle(c, hx, hy, 1.55, i ? skin : skinDk); if (i) circle(c, hx - 0.4, hy - 0.5, 0.5, 'rgba(255,255,255,.35)'); }
     };
     /* ---- the scarf: two knitted tails that trail and ripple ---- */
     const scarfTails = () => {
@@ -1421,7 +1424,7 @@
     c.beginPath();
     c.moveTo(-3.3, -7.4);
     c.quadraticCurveTo(0, -8.4, 3.3, -7.4);
-    if (dusty) {
+    if (girl) {
       // a flared leaf dress with a scalloped hem
       c.quadraticCurveTo(5.4, -3, 6.8, 3.2);
       for (let i = 0; i < 5; i++) c.quadraticCurveTo(6.8 - i * 2.7 - 1.35, 5.2, 6.8 - (i + 1) * 2.7, 3.2);
@@ -1477,22 +1480,38 @@
       // hair framing the face behind the ear, down to the jaw
       c.beginPath(); c.moveTo(-5.8, -3); c.quadraticCurveTo(-7.4, 2, -5.6, 5.6); c.quadraticCurveTo(-3.6, 5.4, -2.4, 3); c.quadraticCurveTo(-3.4, -1, -1.6, -3.4); c.closePath();
       c.fillStyle = HAIR_G; c.fill();
-    } else poly(c, [-5.4, -2.8, -7.2, -0.4, -5.4, -0.6, -6.2, 1.4, -4, 0.2], HAIR);
+    } else if (style === 'puffs') {
+      circle(c, -7, -1.6, 3.6, hair); circle(c, -6.2, -4.4, 2.2, hair); circle(c, -8.2, -3.4, 1.1, 'rgba(255,255,255,.12)');
+      circle(c, -5.4, 2, 1.7, hair);
+    } else if (style === 'braid') {
+      c.beginPath(); c.moveTo(-5.6, -3.2); c.quadraticCurveTo(-7.8, 2, -5.4, 5); c.lineTo(-2.6, 3); c.lineTo(-2, -3.4); c.closePath();
+      c.fillStyle = hair; c.fill();
+      for (let i = 0; i < 4; i++) { oval(c, -5.8 - (i % 2) * 0.7, 4.4 + i * 2.1, 1.8 - i * 0.2, 1.5, hair); line(c, [-7 - (i % 2) * 0.5, 4.4 + i * 2.1, -4.8, 5.2 + i * 2.1], 'rgba(255,255,255,.18)', 0.4); }
+      circle(c, -6.2, 12.6, 1.2, scarf);
+    } else if (style === 'curls' || style === 'elder') {
+      [[-5.6, -2.2, 2], [-5.9, 0.2, 1.6], [-4.8, -3.6, 1.8]].forEach(([hx, hy, r]) => circle(c, hx, hy, r, hair));
+    } else poly(c, [-5.4, -2.8, -7.2, -0.4, -5.4, -0.6, -6.2, 1.4, -4, 0.2], hair);
     // ear
-    if (!dusty) { oval(c, -3.9, 0.9, 1.6, 2, SKIN_DK); oval(c, -3.8, 1, 0.75, 1.1, '#d88f6c'); }
+    if (!girl) { oval(c, -3.9, 0.9, 1.6, 2, skinDk); oval(c, -3.8, 1, 0.75, 1.1, lk.skin ? 'rgba(90,35,15,.3)' : '#d88f6c'); }
     // face: a soft round shape, fuller at the cheeks
-    oval(c, 0.5, 0.4, 6, 5.8, SKIN);
+    oval(c, 0.5, 0.4, 6, 5.8, skin);
     oval(c, -1.4, 3, 2.8, 1.9, 'rgba(220,140,110,.16)');
     // cheeks and a button nose
     oval(c, 4.5, 2.6, 1.55, 1, 'rgba(240,105,95,.5)');
     oval(c, -0.4, 2.7, 1.1, 0.75, 'rgba(240,105,95,.35)');
-    circle(c, 6.2, 1.1, 1.05, SKIN_DK);
+    circle(c, 6.2, 1.1, 1.05, skinDk);
     circle(c, 5.9, 0.8, 0.36, 'rgba(255,255,255,.6)');
     if (dusty) {
       [[3.3, 1.9], [4.2, 1.3], [5.2, 2.2], [0, 2.0]].forEach(([fx, fy]) => circle(c, fx, fy, 0.24, '#b8683e'));
       // a soft fringe peeking out under the cap
       c.beginPath(); c.moveTo(-4.6, -3.6); c.quadraticCurveTo(-3, -1.2, -1.4, -2.6); c.quadraticCurveTo(0, -1.4, 1.4, -2.9); c.quadraticCurveTo(2.8, -1.9, 4.2, -3.3); c.lineTo(4.4, -4); c.lineTo(-4.6, -4.2); c.closePath();
       c.fillStyle = HAIR_G; c.fill();
+    } else if (style === 'curls' || style === 'puffs') {
+      // curls peeking out under the cap
+      [-3.6, -1.7, 0.2, 2.1, 4].forEach((hx, i) => circle(c, hx, -3.3 + (i % 2) * 0.35, 1.15, hair));
+    } else if (style === 'braid') {
+      c.beginPath(); c.moveTo(-4.6, -3.4); c.quadraticCurveTo(-1, -1.4, 1.6, -3.4); c.quadraticCurveTo(3, -1.8, 4.8, -2.8); c.lineTo(4.4, -4); c.lineTo(-4.6, -4.2); c.closePath();
+      c.fillStyle = hair; c.fill();
     }
     // eyes: big, with a white, a dark iris and a catch-light, looking where the moment says
     const blink = !o.dead && ((t + (dusty ? 3 : 1.7)) % 3.9) < 0.13;
@@ -1511,11 +1530,11 @@
       oval(c, ex + lx * 0.55 + 0.15, -0.05 + ly * 0.5, rx * 0.45, 0.7, '#120806');
       circle(c, ex + lx * 0.55 - 0.15, -0.65 + ly * 0.5, 0.36, '#ffffff');
       c.beginPath(); c.ellipse(ex, -0.3, rx + 0.12, 1.72, 0, Math.PI * 1.08, Math.PI * 1.92); c.strokeStyle = FACE_INK; c.lineWidth = 0.42; c.stroke();
-      if (dusty) { line(c, [ex + rx * 0.7, -1.4, ex + rx + 0.7, -2.1], FACE_INK, 0.4); line(c, [ex + rx * 0.95, -0.9, ex + rx + 0.85, -1.2], FACE_INK, 0.4); }
+      if (girl) { line(c, [ex + rx * 0.7, -1.4, ex + rx + 0.7, -2.1], FACE_INK, 0.4); line(c, [ex + rx * 0.95, -0.9, ex + rx + 0.85, -1.2], FACE_INK, 0.4); }
     });
     // brows: up in the air, low and set when ducking
-    const brow = (air ? -0.6 : duck ? 0.45 : o.wave ? -0.4 : 0) + (dusty ? 0.35 : 0);
-    eyes.forEach(([ex], i) => line(c, [ex - 0.9, -2.5 + brow + (duck ? (i ? 0.35 : -0.1) : 0), ex, -2.95 + brow, ex + 0.9, -2.6 + brow + (duck ? (i ? -0.2 : 0.3) : 0)], '#5a3020', 0.5));
+    const brow = (air ? -0.6 : duck ? 0.45 : o.wave ? -0.4 : 0) + (girl ? 0.35 : 0);
+    eyes.forEach(([ex], i) => line(c, [ex - 0.9, -2.5 + brow + (duck ? (i ? 0.35 : -0.1) : 0), ex, -2.95 + brow, ex + 0.9, -2.6 + brow + (duck ? (i ? -0.2 : 0.3) : 0)], style === 'elder' ? '#eef0f5' : lk.skin ? '#2a160f' : '#5a3020', style === 'elder' ? 0.85 : 0.5));
     // mouth
     const mx = 3.4, my = 3.6;
     if (o.dead) oval(c, mx, my + 0.2, 0.75, 0.9, '#7a2e26');
@@ -1529,6 +1548,15 @@
     else {
       c.beginPath(); c.moveTo(mx - 1.4, my - 0.4); c.quadraticCurveTo(mx - 0.1, my + 1.5, mx + 1.4, my - 0.5); c.quadraticCurveTo(mx - 0.1, my + 0.6, mx - 1.4, my - 0.4);
       c.fillStyle = '#7a2e26'; c.fill();
+    }
+    if (style === 'elder') {
+      // a white beard under the smile, a moustache over it, and round spectacles
+      c.beginPath(); c.moveTo(-1.8, 2.6); c.quadraticCurveTo(-1.4, 8.6, 2.8, 8.4); c.quadraticCurveTo(6.6, 7.8, 6.4, 2.6); c.quadraticCurveTo(5.4, 5.6, 3.4, 5.4); c.quadraticCurveTo(0.6, 5.6, -1.8, 2.6); c.closePath();
+      c.fillStyle = hair; c.fill();
+      oval(c, 2.2, 2.9, 1.5, 0.7, hair); oval(c, 4.8, 2.8, 1.4, 0.65, hair);
+      c.strokeStyle = '#5a4630'; c.lineWidth = 0.45;
+      [[1.4, 1.75], [4.6, 1.5]].forEach(([ex, rx]) => { c.beginPath(); c.ellipse(ex, -0.2, rx, 2, 0, 0, TAU); c.stroke(); });
+      line(c, [-0.35, -0.5, -3.4, 0], '#5a4630', 0.45);
     }
     // the acorn cap: a scaly dome with a rolled brim and a stalk
     const cd = (duck ? 0.4 : 0) - 1.5;

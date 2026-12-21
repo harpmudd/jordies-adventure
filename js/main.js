@@ -316,8 +316,8 @@
         list.append(li);
       });
     });
-    $('scorebox').hidden = !rows.length;
-    $('scorebox').querySelector('summary').textContent = family ? 'Family high scores' : 'High scores';
+    $('noscores').hidden = !!rows.length;
+    $('scorehead').textContent = family ? 'Family high scores' : 'High scores';
   }
   $('name').addEventListener('input', () => {
     const name = $('name').value.trim() || 'Player';
@@ -359,12 +359,13 @@
   function openSettings() {
     settingsFrom = mode === 'paused' ? 'paused' : 'title';
     $('practice').hidden = settingsFrom !== 'title';
-    $('scorebox').open = false;
     S.init();
     S.sfx('blip');
     show('settings');
   }
   document.querySelectorAll('.settings').forEach((b) => b.addEventListener('click', openSettings));
+  $('scorebtn').addEventListener('click', () => { S.init(); S.sfx('blip'); showScores(); shared(); show('scores'); });
+  $('scoresdone').addEventListener('click', () => { S.sfx('blip'); show('title'); });
   $('done').addEventListener('click', () => { S.sfx('blip'); show(settingsFrom); });
   $('howbtn').addEventListener('click', () => { S.sfx('blip'); show('howto'); });
   $('howdone').addEventListener('click', () => { S.sfx('blip'); show('settings'); });
@@ -432,6 +433,13 @@
   const oldPage = document.createElement('canvas'), newPage = document.createElement('canvas');
   const OPENING = 9.6, HOME = 172, GRAB = 4.4;
   const DUSTY = { tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0' };
+  /* the neighbours who turn up to celebrate, each their own person; x is where they stop */
+  const NEIGHBOURS = [
+    { x: 30, tunic: '#c8485a', tunicDark: '#93303f', cap: '#6d3b1f', scarf: '#ffe27a', look: { girl: true, hairStyle: 'puffs', skin: '#8a5434', skinDark: '#6c3d24', hair: '#231512' } },
+    { x: 62, tunic: '#4f8fd0', tunicDark: '#35679d', cap: '#4f5a68', scarf: '#c8485a', look: { hairStyle: 'elder', skin: '#f6d3bb', skinDark: '#dda88c', hair: '#d9dde6' } },
+    { x: 96, tunic: '#e6a92f', tunicDark: '#a8761c', cap: '#8e4a24', scarf: '#2f8a6a', look: { hairStyle: 'curls', skin: '#c58a5c', skinDark: '#a06a42', hair: '#2a1a14' } },
+    { x: 128, tunic: '#7a58c0', tunicDark: '#543a8a', cap: '#a86b32', scarf: '#ff8fb0', look: { girl: true, hairStyle: 'braid', skin: '#e3ac78', skinDark: '#bd8354', hair: '#1c1117' } }
+  ];
   function pageTurn(dir) {
     oldPage.width = newPage.width = canvas.width;
     oldPage.height = newPage.height = canvas.height;
@@ -471,19 +479,43 @@
     });
     return lines;
   }
-  /* a speech bubble whose tail points down at (x, y), kept between the edges lo and hi */
-  function bubble(x, y, str, lo, hi, top) {
-    const lines = wrap(str, 11, Math.min(140, hi - lo - 24));
+  /* where each character is, as [left, top, right, bottom], so speech bubbles can stay off them */
+  const folkBox = (x, y) => [x - 12, y - 40, x + 12, y];
+  const kingBox = (x, y, s) => [x - 27 * s, y - 38 * s, x + 29 * s, y + 14 * s];
+  const spots = {};
+  /* a speech bubble beside its speaker: the first place clear of everyone, between the edges lo and hi */
+  function bubble(who, str, lo, hi, top, others) {
+    const lines = wrap(str, 11, Math.min(132, hi - lo - 24));
     const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18, h = lines.length * 13 + 9;
-    const bx = Math.max(lo + 4, Math.min(hi - 4 - w, x - w / 2)), by = Math.max(top || 3, y - h - 9);
-    const tx = Math.max(bx + 10, Math.min(bx + w - 10, x));
-    A.poly(ctx, [tx - 7.5, by + h - 1, tx + 7.5, by + h - 1, x, by + h + 10.5], '#2a1526');
+    const [l, t, r, b] = who, cx = (l + r) / 2, above = t - h - 10, beside = t - h / 2;
+    const places = [[cx - w / 2, above], [cx + 8 - w, above], [cx - 8, above], [l - w - 11, beside], [r + 11, beside],
+      [cx - w - 18, above - 22], [cx + 18, above - 22], [cx - w / 2, above - 40]];
+    const boxes = [who].concat(others || []);
+    const fit = places.map(([px, py]) => {
+      const bx = Math.max(lo + 4, Math.min(hi - 4 - w, px)), by = Math.max(top || 3, Math.min(H - 4 - h, py));
+      const over = boxes.reduce((sum, o) => sum + Math.max(0, Math.min(bx + w, o[2]) - Math.max(bx, o[0])) * Math.max(0, Math.min(by + h, o[3]) - Math.max(by, o[1])), 0);
+      return { bx, by, over };
+    });
+    // stay where it is while that is still clear, so it does not hop about
+    let n = spots[str];
+    if (n === undefined || fit[n].over > 0) n = fit.reduce((best, f, i) => (f.over < fit[best].over ? i : best), 0);
+    spots[str] = n;
+    const { bx, by } = fit[n];
+    // the tail leaves the nearest edge and points at the speaker
+    const sx = Math.max(l, Math.min(r, bx + w / 2)), sy = Math.max(t, Math.min(t + 12, by + h / 2));
+    let px = Math.max(bx + 10, Math.min(bx + w - 10, sx)), py = Math.max(by + 8, Math.min(by + h - 8, sy));
+    if (sy > by + h) py = by + h - 1;
+    else if (sy < by) py = by + 1;
+    else px = sx < bx ? bx + 1 : bx + w - 1;
+    const d = Math.hypot(sx - px, sy - py) || 1, ux = (sx - px) / d, uy = (sy - py) / d, len = Math.max(7, Math.min(13, d - 1));
+    const tail = (half, extra) => [px - uy * half, py + ux * half, px + uy * half, py - ux * half, px + ux * (len + extra), py + uy * (len + extra)];
+    A.poly(ctx, tail(7, 2.4), '#2a1526');
     A.box(ctx, bx - 1.6, by - 1.6, w + 3.2, h + 3.2, 10, '#2a1526');
     A.box(ctx, bx, by, w, h, 8.6, '#fffaec');
-    A.poly(ctx, [tx - 5, by + h - 1.5, tx + 5, by + h - 1.5, x, by + h + 7.5], '#fffaec');
+    A.poly(ctx, tail(4.8, 0), '#fffaec');
     ctx.textAlign = 'center';
     ctx.fillStyle = '#2a1526';
-    lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 15 + i * 13));
+    lines.forEach((line, i) => ctx.fillText(line, bx + w / 2, by + 15 + i * 13));
   }
 
   /* Dusty and Jordie are out in the evening; the King swoops in and carries Dusty off */
@@ -500,10 +532,11 @@
     }, DUSTY)));
     A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (c) => A.squirrel(c, bx, by, time, 1.05, { flap: true }));
     const says = Story.says, lo = cam, hi = cam + V;
-    if (t > 0.5 && t < 2.6) bubble(dx, GY - 42, says.hello, lo, hi, 48);
-    else if (t > GRAB && t < 6) bubble(bx, by - 40, says.mine, lo, hi, 48);
-    else if (t > 6 && t < 7.2) bubble(dx, dy - 30, says.help, lo, hi, 48);
-    else if (t > 7.4) bubble(jx, GY - 42, says.coming, lo, hi, 48);
+    const jordie = folkBox(jx, GY), dusty = folkBox(dx, dy), king = kingBox(bx, by, 1.05);
+    if (t > 0.5 && t < 2.6) bubble(dusty, says.hello, lo, hi, 48, [jordie, king]);
+    else if (t > GRAB && t < 6) bubble(king, says.mine, lo, hi, 48, [jordie, dusty]);
+    else if (t > 6 && t < 7.2) bubble(dusty, says.help, lo, hi, 48, [jordie, king]);
+    else if (t > 7.4) bubble(jordie, says.coming, lo, hi, 48);
   }
   /* the line of narration across the top, in view units */
   function narrate(t) {
@@ -583,7 +616,8 @@
     const kx = V - 30, ky = 62 + Math.sin(time * 2) * 2 + (to === 4 ? Math.sin(time * 30) : 0);
     A.inked(ctx, scale, kx - 30, ky - 42, 66, 56, (c) => A.squirrel(c, kx, ky, time, 0.95, { flap: false }));
     const taunt = Story.taunts[g.route[g.idx].land.id];
-    if (taunt && mapT > 0.5) bubble(kx - 74, 66, taunt.replace(/"/g, ''), 0, V - 40);
+    const lands = STOPS.map((id, i) => { const p = stop(i); return [p.x - 20, p.y - 40, p.x + 20, p.y + 8]; });
+    if (taunt && mapT > 0.5) bubble(kingBox(kx, 62, 0.95), taunt.replace(/"/g, ''), 0, V, 3, lands.concat([folkBox(x, y)]));
     ribbon(landName(g.route[g.idx].land), '', 1, 1, 172);
   }
 
@@ -1023,9 +1057,9 @@
     // the whole neighbourhood turns up to celebrate
     if (g.state === 'rescue' && g.stateT > 1.2) {
       const t = g.stateT - 1.2;
-      [['#c8485a', 30], ['#4f8fd0', 62], ['#e6a92f', 96], ['#7a58c0', 128]].forEach(([tunic, x0], i) => {
+      NEIGHBOURS.forEach(({ x: x0, tunic, tunicDark, cap, scarf, look }, i) => {
         const x = cam + Math.min(x0, -20 + t * 90 - i * 6), hop = x >= x0 ? Math.abs(Math.sin(t * 6 + i * 1.3)) * 7 : 0;
-        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < cam + x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= cam + x0, hat: A.xmas, tunic, tunicDark: '#4a2b4a' }));
+        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < cam + x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= cam + x0, hat: A.xmas, tunic, tunicDark, cap, scarf, look }));
       });
       // chipmunks scamper in to cheer, and cardinals flutter round overhead
       [46, 112].forEach((x0, i) => {
@@ -1033,7 +1067,7 @@
         A.inked(ctx, scale, x - 10, GY - hop - 18, 20, 22, (k) => A.chipmunk(k, x, GY - hop, time + i, 1, { wave: x >= cam + x0 }), BIRD_INK);
       });
       for (let i = 0; i < 3; i++) {
-        const a = t * (1.3 + i * 0.25) + i * 2.1, x = cam + 60 + i * 50 + Math.cos(a) * 26, y = 58 + i * 8 + Math.sin(a * 1.7) * 8;
+        const a = t * (1.3 + i * 0.25) + i * 2.1, x = cam + 60 + i * 50 + Math.cos(a) * 26, y = 30 + i * 7 + Math.sin(a * 1.7) * 8;
         A.inked(ctx, scale, x - 10, y - 16, 20, 18, (k) => A.cardinal(k, x, y, time + i, 0.8, { dir: Math.sin(a) > 0 ? -1 : 1, fly: true, hen: i === 1 }), BIRD_INK);
       }
       if (party === 0 && t > 0.2) { party = 1; S.sfx('cardinal'); }
@@ -1191,9 +1225,13 @@
       extras(land, screen, dt);
       if (g.state === 'rescue' && screen.goal) {       // a few words all round
         const q = screen.goal, t = g.stateT, says = Story.says;
-        if (t > 2.8 && t < 4.1) bubble(150, 34, says.bah, cam, cam + V);
-        else if (t > 4.2 && t < 5.6) bubble(Math.max(q.x + 8 - (t - 0.6) * 26, g.hero.x + 16), q.y - 42, says.came, cam, cam + V);
-        else if (t > 5.7) bubble(g.hero.x, g.hero.y - 42, says.home, cam, cam + V);
+        // everyone on screen, so the words land in clear sky
+        const off = Math.max(0, t - 4), king = kingBox(150 + off * off * 60, 62 - off * 30, 0.85);
+        const dusty = folkBox(Math.max(g.hero.x + 16, q.x + 8 - Math.max(0, t - 0.6) * 26), q.y), jordie = folkBox(g.hero.x, g.hero.y);
+        const crowd = NEIGHBOURS.map((nb, i) => folkBox(cam + Math.min(nb.x, -20 + (t - 1.2) * 90 - i * 6), GY));
+        if (t > 2.8 && t < 4.1) bubble(king, says.bah, cam, cam + V, 3, crowd.concat([jordie, dusty]));
+        else if (t > 4.2 && t < 5.6) bubble(dusty, says.came, cam, cam + V, 3, crowd.concat([jordie, king]));
+        else if (t > 5.7) bubble(jordie, says.home, cam, cam + V, 3, crowd.concat([dusty, king]));
       }
       drawIris(dt);
       drawTurn(mode === 'paused' ? 0 : dt);

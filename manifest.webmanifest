@@ -1,6 +1,6 @@
 {
   "name": "Jordie’s Adventure",
-  "short_name": "Jordie",
+  "short_name": "Jordie’s Adventure",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "any",

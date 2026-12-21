@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.19.1845">
+<meta name="version" content="2026.12.21.1017">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -269,6 +269,14 @@
     #settings .card { width: min(100%, 520px); }
   }
   #title .skills { margin-top: 2px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  /* sideways, the ten scores sit in two columns so Done stays on screen */
+  @media (orientation: landscape) {
+    #scores .card { width: min(100%, 600px); }
+    #scores .scores { columns: 2; column-gap: 44px; }
+    #scores .scores li { break-inside: avoid; }
+  }
+  #noscores[hidden] { display: none; }
   #title button.choice { min-height: 52px; }
   /* the movement buttons stay out of sight behind the menus */
   body:not(.playing) #pad, body:not(.playing) #jumpzone { visibility: hidden; }
@@ -347,9 +355,15 @@
     </div>
     <button class="primary" id="resumeland" hidden></button>
     <button class="primary" id="start">Play</button>
-    <button class="plain settings">Settings</button>
+    <div class="pair"><button class="plain" id="scorebtn">High scores</button><button class="plain settings">Settings</button></div>
   </div>
 </div>
+
+<div class="panel" id="scores"><div class="card"><h2 id="scorehead">High scores</h2>
+  <p id="noscores">No scores yet. Yours can be the first!</p>
+  <ol class="scores"></ol>
+  <button class="primary" id="scoresdone">Done</button>
+</div></div>
 
 <div class="panel" id="settings"><div class="card"><h2>Settings</h2>
   <div class="options">
@@ -361,10 +375,6 @@
   </div>
   <button class="plain" id="howbtn">How to play</button>
   <button class="plain" id="practice">Practice</button>
-  <details id="scorebox">
-    <summary>High scores</summary>
-    <ol class="scores"></ol>
-  </details>
   <button class="plain update">Get the latest version</button>
   <p class="version"></p>
   <button class="primary" id="done">Done</button>
@@ -405,11 +415,11 @@
   <button class="primary" id="onward">Journey on</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.19.1845"></script>
-<script src="js/core.js?v=2026.12.19.1845"></script>
-<script src="js/art.js?v=2026.12.19.1845"></script>
-<script src="js/audio.js?v=2026.12.19.1845"></script>
-<script src="js/main.js?v=2026.12.19.1845"></script>
+<script src="js/story.js?v=2026.12.21.1017"></script>
+<script src="js/core.js?v=2026.12.21.1017"></script>
+<script src="js/art.js?v=2026.12.21.1017"></script>
+<script src="js/audio.js?v=2026.12.21.1017"></script>
+<script src="js/main.js?v=2026.12.21.1017"></script>
 </body>
 </html>
 

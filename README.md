@@ -49,7 +49,7 @@ hurt you.
 
 **Music** turns the music off and on, and **Leave** saves your place and silences the game.
 **Settings** has sound, button size, which side the jump button is on, Jordie's
-outfit, the high scores, picture instructions, and a **Practice** screen where
+outfit, picture instructions, and a **Practice** screen where
 nothing can cost a try.
 
 On a phone held upright the view is closer and follows Jordie. Sideways, or on a
@@ -61,7 +61,7 @@ Your settings are saved in the browser. If you leave partway through a game, you
 can carry on from the land you reached. Once you run out of tries, the next game
 starts from the beginning.
 
-The top ten scores are shared by everyone who plays at the address above, with
+**High scores** is on the title screen. The top ten are shared by everyone who plays at the address above, with
 the name they typed: after a game, type your name and tap **Add my score**. The list is public: it is kept in
 [scores.json](../../blob/scores/scores.json) in this repository.
 
