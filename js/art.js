@@ -1225,12 +1225,16 @@
         line(c, [x, y, x, y + 10], 'rgba(255,255,255,.8)', 0.8);
       }
     }
+    // each bulb swells and fades at its own pace
     scene.lights.forEach((b, i) => {
-      const a = 0.55 + 0.45 * Math.sin(t * 2.6 + i * 1.9);
-      c.globalAlpha = a;
-      halo(c, b.x, b.y, 3.4, b.b[1]);
+      const k = 0.5 + 0.5 * Math.sin(t * (1.7 + (i * 7 % 5) * 0.34) + i * 2.4);
+      c.globalAlpha = 0.25 + 0.75 * k;
+      halo(c, b.x, b.y, 2.6 + 2.2 * k, b.b[1]);
       c.globalAlpha = 1;
       circle(c, b.x, b.y, 0.75, b.b[0]);
+      c.globalAlpha = k * k * k * 0.85;
+      circle(c, b.x - 0.15, b.y - 0.15, 0.42, '#ffffff');
+      c.globalAlpha = 1;
     });
     // drips glinting on the cavern's stalactites
     scene.glints.forEach((g, i) => {
