@@ -220,7 +220,7 @@
   function realName(n) { return !!n && n.trim() !== '' && n.trim().toLowerCase() !== 'player'; }
   function savedName() { const n = store.get('name', ''); return realName(n) ? n.trim() : ''; }
   /* a run that is swiped away mid-game still reaches the score table next time */
-  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over') store.set('unsent2', { name: savedName() || 'Player', score: g.score, skill: g.skill }); }
+  function stash() { if (g && !g.practice && g.score > 0 && mode !== 'title' && mode !== 'over') store.set('unsent2', { name: savedName() || 'Player', score: g.score, skill: g.skill, journey: g.journey }); }
   function unstash() { store.set('unsent2', null); }
   function keepAwake() {
     if (!navigator.wakeLock || wake) return;
@@ -275,7 +275,7 @@
     unstash();
     entry = null;
     if (!g || g.score <= 0) return;
-    const e = { name: savedName() || 'Player', score: g.score, skill: g.skill };
+    const e = { name: savedName() || 'Player', score: g.score, skill: g.skill, journey: g.journey };
     pending = e;
     latest = e;
     if (realName(e.name)) keepScore(e);          // an unnamed score is not kept until it has a name
@@ -314,7 +314,7 @@
       list.textContent = '';
       rows.forEach((e) => {
         const li = document.createElement('li'), pts = document.createElement('span');
-        li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[3]).name;
+        li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[3]).name + (e.journey ? ' · J' + e.journey : '');
         pts.textContent = e.score;
         li.append(pts);
         li.classList.toggle('new', !!mine(e) || e === flashing);

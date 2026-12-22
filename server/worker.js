@@ -37,7 +37,9 @@ function clean(body) {
   const { score, skill } = body;
   if (!Number.isInteger(score) || score <= 0 || score > 999999) return null;
   if (![1, 2, 3, 4].includes(skill)) return null;
-  return { name, score, skill };
+  const entry = { name, score, skill };
+  if (Number.isInteger(body.journey) && body.journey >= 1 && body.journey <= 999) entry.journey = body.journey;   // older phones send none
+  return entry;
 }
 
 export default {
