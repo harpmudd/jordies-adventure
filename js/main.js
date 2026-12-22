@@ -18,7 +18,7 @@
   let table = store.get('table2', []).filter((e) => e.name && e.name.trim().toLowerCase() !== 'player'), entry = null;
   let skill = Math.max(2, store.get('skill', 3));
   const wasMuted = store.get('muted', false);
-  const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
+  const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0, haptic: 1 }, store.get('prefs', {}));
   let saves = store.get('saves2', {}), leftFrom = null, wake = null;
   const OUTFITS = [
     {},
@@ -248,6 +248,30 @@
     if (leftFrom.mode !== 'paused') S.resume();
     if (leftFrom.mode === 'play') { mode = 'play'; show(null); keepAwake(); } else show(leftFrom.panel);
   }
+  /* light haptics: a small tick on taps and a slightly firmer one for bumps.
+     Android (and anything with navigator.vibrate) buzzes directly; iPhone Safari has no vibrate,
+     but toggling a hidden "switch" checkbox gives the system tick (iOS 17.4+) */
+  const TICKS = { blip: 8, jump: 10, leap: 16, land: 10, treat: 10, points: 10, bump: 18, die: 30, respawn: 12, newland: [12, 50, 12], rescue: [14, 60, 14, 60, 14] };
+  let tickSwitch = null;
+  function haptic(name) {
+    const t = TICKS[name];
+    if (!t || !prefs.haptic) return;
+    try {
+      if (navigator.vibrate) { navigator.vibrate(t); return; }
+      if (!tickSwitch) {
+        const l = document.createElement('label');
+        l.setAttribute('aria-hidden', 'true');
+        l.style.cssText = 'position:fixed;left:-99px;top:-99px;width:1px;height:1px;opacity:0;pointer-events:none';
+        const i = document.createElement('input');
+        i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+        l.append(i); document.body.append(l);
+        tickSwitch = l;
+      }
+      tickSwitch.click();
+    } catch (e) { /* no haptics here */ }
+  }
+  const sfx0 = S.sfx;
+  S.sfx = (name, ...rest) => { haptic(name); return sfx0.call(S, name, ...rest); };
   function applyPrefs() {
     S.setMusic(!!prefs.music);
     S.setSfx(!!prefs.sfx);
