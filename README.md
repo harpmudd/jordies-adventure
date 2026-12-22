@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/title.png" alt="Jordie's Adventure: Jordie stands in Acorn Hollow while the Squirrel King hovers overhead" width="720"></p>
+<p align="center"><img src="docs/img/jordie-readme.jpg" alt="Jordie's Adventure: Jordie leaps toward Dusty, who waits on an oak bough below the Squirrel King at sunset over Acorn Hollow" width="100%"></p>
 
 A gentle storybook jumping game for phones and computers. The Squirrel King has
 carried Dusty off to the Squirrel Keep, and Jordie sets out through wood, down
