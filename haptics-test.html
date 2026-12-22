@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haptics test</title>
+<style>
+ body { font: 18px/1.4 system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
+ button { display: block; width: 100%; margin: 10px 0; padding: 16px; font-size: 18px; border-radius: 12px; border: 2px solid #333; background: #f3e3b8; }
+ #info { font-size: 14px; color: #444; word-break: break-word; }
+ .sw { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+</style></head><body>
+<h2>Haptics test</h2>
+<p>Tap each button and note which ones you FEEL (a small tick). Then tell me the letters.</p>
+<p id="info"></p>
+<button id="a">A: hidden label (display:none) click</button>
+<button id="b">B: hidden label (off-screen) click</button>
+<button id="c">C: switch input .click()</button>
+<button id="d">D: label click twice (on, off)</button>
+<button id="e">E: navigator.vibrate(40)</button>
+<div class="sw"><label><input type="checkbox" switch id="f"> F: tap this switch yourself</label></div>
+<script>
+ const mk = (hide) => {
+   const l = document.createElement('label'), i = document.createElement('input');
+   i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i);
+   if (hide === 'none') l.style.display = 'none';
+   else l.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';
+   (hide === 'none' ? document.head : document.body).append(l);
+   return { l, i };
+ };
+ const A = mk('none'), B = mk('off'), C = mk('off'), D = mk('off');
+ document.getElementById('a').onclick = () => A.l.click();
+ document.getElementById('b').onclick = () => B.l.click();
+ document.getElementById('c').onclick = () => C.i.click();
+ document.getElementById('d').onclick = () => { D.l.click(); setTimeout(() => D.l.click(), 120); };
+ document.getElementById('e').onclick = () => { if (navigator.vibrate) navigator.vibrate(40); else alert('no navigator.vibrate here'); };
+ const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('switch', '');
+ document.getElementById('info').textContent = 'standalone: ' + (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) +
+   ' | switch supported: ' + (CSS.supports('appearance', 'auto') && 'switch' in document.createElement('input').attributes === false ? 'unknown' : 'see F') +
+   ' | vibrate: ' + !!navigator.vibrate + ' | ' + navigator.userAgent;
+</script></body></html>
