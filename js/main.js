@@ -579,7 +579,7 @@
     const k = Math.max(0, Math.min(1, (t - 1.8) / (GRAB - 1.8)));
     const bx = t < GRAB ? 390 - (390 - HOME) * k * k : HOME + fly * fly * 7 + fly * 7;
     const by = t < GRAB ? 46 + (GY - 72) * k * k - 24 * k : GY - 50 - fly * 20;
-    const dx = t < GRAB ? HOME : bx, dy = t < GRAB ? GY : by + 34;
+    const dx = t < GRAB ? HOME : bx, dy = t < GRAB ? GY : by + 49;   // slung low enough that the King never hides her face
     const run = Math.max(0, t - 8.4), jx = HOME - 52 + run * 55;
     A.inked(ctx, scale, jx - 24, GY - 48, 48, 54, (c) => A.folk(c, jx, GY, Object.assign({ face: 1, t: time, pose: run ? 'run' : 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
     A.inked(ctx, scale, dx - 24, dy - 50, 48, 54, (c) => A.folk(c, dx, dy, Object.assign({
