@@ -1943,7 +1943,7 @@
   }
 
   /* ---------- the storybook finish: inked, shaded foreground over soft painted distance ---------- */
-  const INK = '#24142a';
+  const INK = '#453547';
   const pool = [];
   function scratch(i, w, h) {
     const c = pool[i] || (pool[i] = document.createElement('canvas'));
