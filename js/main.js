@@ -105,6 +105,7 @@
       refreshTouch();
     });
     const up = (e) => { pointers.delete(e.pointerId); refreshTouch(); };
+    el.addEventListener('pointerup', () => haptic('blip'));   // a finger lifting is a real gesture, which iOS needs for a tick
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('lostpointercapture', up);
@@ -261,10 +262,10 @@
       if (!tickSwitch) {
         const l = document.createElement('label');
         l.setAttribute('aria-hidden', 'true');
-        l.style.cssText = 'position:fixed;left:-99px;top:-99px;width:1px;height:1px;opacity:0;pointer-events:none';
+        l.style.display = 'none';
         const i = document.createElement('input');
         i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
-        l.append(i); document.body.append(l);
+        l.append(i); document.head.append(l);
         tickSwitch = l;
       }
       tickSwitch.click();
