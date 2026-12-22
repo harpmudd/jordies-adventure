@@ -1172,10 +1172,10 @@
     solids.forEach((s) => {
       // the outline box stops at the picture edge so long ground pieces stay cheap
       const x0 = Math.max(-4, s.x), x1 = Math.min(W + 4, s.x + s.w);
-      inked(c, scale, x0 - 3, s.y - 6, x1 - x0 + 6, (s.thin ? 22 : H + 4 - s.y) + 6, (k) => paintSolid(k, r, land.id, s, screen.pits), { width: 0.85, shade: 0.35 });
+      inked(c, scale, x0 - 3, s.y - 6, x1 - x0 + 6, (s.thin ? 22 : H + 4 - s.y) + 6, (k) => paintSolid(k, r, land.id, s, screen.pits), { width: 0.75, shade: 0.35 });
     });
-    // hazards: a heavy ink line, so they stand clear of the scenery
-    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z), { width: 1 }));
+    // hazards: the same ink line as everything else, so they stand clear of the scenery
+    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z), { width: 0.75 }));
     finish(c, scale, land.id);
   }
 

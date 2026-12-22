@@ -798,7 +798,7 @@
 
   /* friendly neighbours: cardinals perched up high, and they flutter off when Jordie (or the King) comes close.
      They are scenery only; the rules never see them. */
-  const BIRD_INK = { width: 0.6, shade: 0.4 };
+  const BIRD_INK = { width: 0.75, shade: 0.4 };
   /* small friends in a still pose are inked once and stamped, so they cost almost nothing per frame */
   const stamps = new Map();
   let stampScale = 0;
@@ -939,13 +939,13 @@
       y -= k * 5;
       if (k > 0.2) pose = 'air';
     }
-    // a soft light behind Jordie and a bold outline: easy to find on every screen
+    // a soft light behind Jordie and an outline: easy to find on every screen
     A.halo(ctx, x, y - 15, 24, HERO_GLOW);
     A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave: wave && !kiss, kiss, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
   }
   const HERO_GLOW = 'rgba(255,246,214,.42)';
-  const HERO_INK = { width: 1.05 };
-  const CRITTER_INK = { width: 0.95 };
+  const HERO_INK = { width: 0.75 };
+  const CRITTER_INK = { width: 0.75 };
   /* the rescue: after "You came!" the two lean in for a kiss. Returns how far in they are, 0..1 */
   const KISS = 5.7, KISS_END = 7.9;
   function kissing(t) { const k = Math.max(0, Math.min(1, Math.min((t - KISS) / 0.7, (KISS_END - t) / 0.3))); return k * k * (3 - 2 * k); }
