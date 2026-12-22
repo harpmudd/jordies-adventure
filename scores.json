@@ -1,6 +1,12 @@
 [
  {
   "name": "Mike",
+  "score": 37300,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Mike",
   "score": 33400,
   "skill": 4,
   "date": "2026-12-21"
@@ -44,12 +50,6 @@
  {
   "name": "Redkatt",
   "score": 9600,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
-  "name": "Redkatt",
-  "score": 9500,
   "skill": 3,
   "date": "2026-12-21"
  },
