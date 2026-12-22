@@ -4,7 +4,7 @@
   let ac = null, master, musicBus, sfxBus, echo, room, noiseBuf;
   const MUSIC_VOL = 0.46, SFX_VOL = 0.7;
   let song = null, songName = '', step = 0, nextT = 0, timer = null;
-  let held = false, musicOn = true, sfxOn = true, hurry = false;
+  let held = false, musicOn = true, sfxOn = true, hurry = false, dark = false;
 
   const NAMES = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
   function freq(n) {
@@ -233,20 +233,29 @@
     wind = { gain: gain.gain, filter };
   }
 
+  /* while the King is about, the title tune (both are in D) turns to D minor: F# and B drop a
+     half step, the pace slows and a low flute takes over from the bells */
+  const MINOR = { D: 'Dm', Bm: 'Bb', G: 'Gm' };
+  function darken(f) {
+    const pc = ((Math.round(12 * Math.log2(f / 440)) + 69) % 12 + 12) % 12;
+    return pc === 6 || pc === 11 ? f * Math.pow(2, -1 / 12) : f;
+  }
   function schedule() {
     atmosphere();
     if (!ac || !song) return;
     if (nextT < ac.currentTime) nextT = ac.currentTime + 0.06;
-    const eighth = 60 / (song.bpm * (hurry ? 1.22 : 1)) / 2;
+    const eighth = 60 / (song.bpm * (hurry ? 1.22 : 1) * (dark ? 0.8 : 1)) / 2;
     while (nextT < ac.currentTime + 0.25) {
       const i = step % song.notes.length;
       const n = song.notes[i];
-      if (n) LEADS[song.lead](n.f, nextT, n.l * eighth);
+      if (n && dark) LEADS.flute(darken(n.f) / 2, nextT, n.l * eighth);
+      else if (n) LEADS[song.lead](n.f, nextT, n.l * eighth);
       const inBar = i % song.bar;
-      const ch = CHORDS[song.prog[Math.floor(i / song.bar) % song.prog.length]];
+      const chord = song.prog[Math.floor(i / song.bar) % song.prog.length];
+      const ch = CHORDS[(dark && MINOR[chord]) || chord];
       const half = song.bar / 2;
       if (inBar === 0 || inBar === half) { const bf = freq(ch[inBar === 0 ? 0 : 2] + '2'); tone(musicBus, 'triangle', bf, nextT, eighth * half * 0.92, 0.22, 0.015); tone(musicBus, 'sine', bf, nextT, eighth * half * 0.8, 0.12, 0.02); }
-      tone(musicBus, 'triangle', freq(ch[inBar % 3] + (inBar % 6 < 3 ? '4' : '5')), nextT, eighth * 1.6, 0.045, 0.006);
+      tone(musicBus, 'triangle', freq(ch[inBar % 3] + (dark || inBar % 6 < 3 ? '4' : '5')), nextT, eighth * 1.6, 0.045, 0.006);
       if (inBar === 0) ch.forEach((c) => tone(musicBus, 'sine', freq(c + '3'), nextT, eighth * song.bar, 0.045, eighth * 2));
       if (song.drums) {
         if (inBar === 0 || inBar === 4) tone(musicBus, 'sine', 120, nextT, 0.14, 0.24, 0.003, 48);
@@ -320,6 +329,7 @@
     setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, ac.currentTime, 0.05); },
     setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.setTargetAtTime(on ? SFX_VOL : 0, ac.currentTime, 0.05); },
     setHurry(h) { hurry = h; },
+    setDark(d) { dark = d; },
     suspend() { held = true; if (ac) ac.suspend(); },   // stays quiet through taps until resume()
     resume() { held = false; if (ac) ac.resume(); }
   };

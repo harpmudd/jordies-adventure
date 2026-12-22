@@ -484,7 +484,7 @@
   /* ---------- story moments and page turns: drawing only, the rules never see them ---------- */
   let opening = 0, turn = 1, turnDir = 1, flyby = 9, still = 0;
   const oldPage = document.createElement('canvas'), newPage = document.createElement('canvas');
-  const OPENING = 9.6, HOME = 172, GRAB = 4.4;
+  const LEAD = 1.2, OPENING = 9.6 + LEAD, HOME = 172, GRAB = 4.4;   // LEAD: a calm moment before the King comes
   const DUSTY = { tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0' };
   /* the neighbours who turn up to celebrate, each their own person; x is where they stop */
   const NEIGHBOURS = [
@@ -588,7 +588,7 @@
     A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (c) => A.squirrel(c, bx, by, time, 1.05, { flap: true }));
     const says = Story.says, lo = cam, hi = cam + V;
     const jordie = folkBox(jx, GY), dusty = folkBox(dx, dy), king = kingBox(bx, by, 1.05);
-    if (t > 0.5 && t < 2.6) bubble(dusty, says.hello, lo, hi, 48, [jordie, king]);
+    if (opening > 0.5 && t < 2.6) bubble(dusty, says.hello, lo, hi, 48, [jordie, king]);
     else if (t > GRAB && t < 6) bubble(king, says.mine, lo, hi, 48, [jordie, dusty]);
     else if (t > 6 && t < 7.2) bubble([dx - 12, dy - 28, dx + 12, dy], says.help, lo, hi, 48, [jordie, king], true);
     else if (t > 7.4) bubble(jordie, says.coming, lo, hi, 48);
@@ -815,7 +815,7 @@
     ctx.drawImage(c, x - 2, y - 2, bw + 4, bh + 4);
   }
   function cardinals(dt) {
-    const scare = mode === 'intro' ? opening > 1.5 : g ? null : false;
+    const scare = mode === 'intro' ? opening > LEAD + 1.5 : g ? null : false;
     A.birds().forEach((b) => {
       if (!b.f) b.f = 0;
       const near = scare === null ? Math.abs(g.hero.x - b.x) < 30 && g.state === 'play' : scare;
@@ -1220,7 +1220,7 @@
           A.inked(ctx, s, c.x - 11, c.y - 8, 22, 18, (k) => A.spider(k, c.x, c.y, time), CRITTER_INK);
         }
       }
-      if (mode === 'intro') drawOpening(opening);
+      if (mode === 'intro') drawOpening(Math.max(0, opening - LEAD));
       else drawHero();
     } else {                          // title backdrop: Jordie sets out, the King hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
@@ -1259,7 +1259,7 @@
       if (mode === 'intro') {
         drawIris(dt);
         ctx.setTransform(s, 0, 0, s, 0, 0);
-        narrate(opening);
+        narrate(Math.max(0, opening - LEAD));
         return;
       }
       extras(land, screen, dt);
@@ -1424,6 +1424,8 @@
       shake = Math.max(0, shake - dt * 3);
       bump = Math.max(0, bump - dt * 5);
     }
+    // the music darkens from the King's arrival until Jordie says he is coming
+    S.setDark(mode === 'intro' && opening >= LEAD + 1.8 && opening < LEAD + 7.4);
     if (mode === 'intro') {
       acc = 0;
       opening += dt;
