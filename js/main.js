@@ -1548,7 +1548,7 @@
     store.set('saves2', saves);
     freshen(Date.now());
   }));
-  document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION; });
+  document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION + ' \u00b7 buzz ' + (navigator.vibrate ? 'vibrate' : SWITCHES ? 'switches ' + document.querySelectorAll('input.buzz').length : 'unavailable'); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForUpdate(); });
   lookForUpdate();
   // used by the automated browser check
