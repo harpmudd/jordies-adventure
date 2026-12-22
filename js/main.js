@@ -18,7 +18,7 @@
   let table = store.get('table2', []).filter((e) => e.name && e.name.trim().toLowerCase() !== 'player'), entry = null;
   let skill = Math.max(2, store.get('skill', 3));
   const wasMuted = store.get('muted', false);
-  const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0, haptic: 1 }, store.get('prefs', {}));
+  const prefs = Object.assign({ music: wasMuted ? 0 : 1, sfx: wasMuted ? 0 : 1, size: 1, lefty: 0, outfit: 0 }, store.get('prefs', {}));
   let saves = store.get('saves2', {}), leftFrom = null, wake = null;
   const OUTFITS = [
     {},
@@ -248,40 +248,11 @@
     if (leftFrom.mode !== 'paused') S.resume();
     if (leftFrom.mode === 'play') { mode = 'play'; show(null); keepAwake(); } else show(leftFrom.panel);
   }
-  /* light haptics. Android buzzes with navigator.vibrate. iPhone has no vibrate, and iOS only gives its
-     system tick when a finger really lands on a switch control (nothing a script does will do it), so each
-     button holds an invisible switch covering it: the touch lands on the switch, the tick happens, and the
-     click still reaches the button. */
-  const TICKS = { blip: 8, jump: 10, leap: 16, land: 10, treat: 10, points: 10, bump: 18, die: 30, respawn: 12, newland: [12, 50, 12], rescue: [14, 60, 14, 60, 14] };
-  function haptic(name) {
-    const t = TICKS[name];
-    if (!t || !prefs.haptic || !navigator.vibrate) return;
-    try { navigator.vibrate(t); } catch (e) { /* no haptics here */ }
-  }
-  const sfx0 = S.sfx;
-  S.sfx = (name, ...rest) => { haptic(name); return sfx0.call(S, name, ...rest); };
-  const SWITCHES = !navigator.vibrate && matchMedia('(pointer: coarse)').matches;
-  function armBuzz(el) {
-    if (!el.querySelector(':scope > input.buzz')) {
-      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      const i = document.createElement('input');
-      i.type = 'checkbox'; i.setAttribute('switch', ''); i.className = 'buzz'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
-      el.append(i);
-    }
-  }
-  if (SWITCHES) {
-    document.querySelectorAll('button, #pad, #jumpzone').forEach((el) => {
-      armBuzz(el);
-      // a button whose label is rewritten loses its switch; put it back
-      new MutationObserver(() => armBuzz(el)).observe(el, { childList: true });
-    });
-  }
   function applyPrefs() {
     S.setMusic(!!prefs.music);
     S.setSfx(!!prefs.sfx);
     document.documentElement.style.setProperty('--k', prefs.size);
     document.body.classList.toggle('lefty', !!prefs.lefty);
-    document.body.classList.toggle('nobuzz', !prefs.haptic);
     document.querySelectorAll('[data-set]').forEach((b) => b.classList.toggle('sel', +b.dataset.v === +prefs[b.dataset.set]));
     $('mute').classList.toggle('off', !prefs.music);
     $('mute').setAttribute('aria-label', prefs.music ? 'Music on' : 'Music off');
@@ -1548,7 +1519,7 @@
     store.set('saves2', saves);
     freshen(Date.now());
   }));
-  document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION + ' \u00b7 buzz ' + (navigator.vibrate ? 'vibrate' : SWITCHES ? 'switches ' + document.querySelectorAll('input.buzz').length : 'unavailable'); });
+  document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForUpdate(); });
   lookForUpdate();
   // used by the automated browser check
