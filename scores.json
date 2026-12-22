@@ -1,53 +1,5 @@
 [
  {
-  "name": "Mike",
-  "score": 39900,
-  "skill": 3,
-  "date": "2026-12-22"
- },
- {
-  "name": "Mike",
-  "score": 37300,
-  "skill": 3,
-  "date": "2026-12-22"
- },
- {
-  "name": "Mike",
-  "score": 33400,
-  "skill": 4,
-  "date": "2026-12-21"
- },
- {
-  "name": "Mike",
-  "score": 26600,
-  "skill": 3,
-  "date": "2026-12-22"
- },
- {
-  "name": "Mike",
-  "score": 26100,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
-  "name": "Mike",
-  "score": 25700,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
-  "name": "Mike",
-  "score": 25100,
-  "skill": 3,
-  "date": "2026-12-22"
- },
- {
-  "name": "Mike",
-  "score": 24300,
-  "skill": 3,
-  "date": "2026-12-21"
- },
- {
   "name": "Redkatt",
   "score": 10700,
   "skill": 3,
@@ -58,5 +10,53 @@
   "score": 9600,
   "skill": 3,
   "date": "2026-12-21"
+ },
+ {
+  "name": "Winnie",
+  "score": 9200,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Jack",
+  "score": 8700,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Gizmo",
+  "score": 8100,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Jack",
+  "score": 7400,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Baxter",
+  "score": 6600,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Jack",
+  "score": 5800,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Gizmo",
+  "score": 4900,
+  "skill": 3,
+  "date": "2026-12-22"
+ },
+ {
+  "name": "Baxter",
+  "score": 4000,
+  "skill": 3,
+  "date": "2026-12-22"
  }
 ]
