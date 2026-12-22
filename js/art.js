@@ -1326,8 +1326,9 @@
     // fall: 0 going up, 1 coming down, blended through the top of the jump
     const fall = air ? ease(clamp((vy + 70) / 170, 0, 1)) : 0;
     const life = (t + (dusty ? 3 : 0)) % 9;                // idle life: a look back, then a little bounce on the toes
-    const look = idle && !o.wave && life > 5 && life < 6.4 ? Math.sin((life - 5) / 1.4 * Math.PI) : 0;
-    const bounce = idle && !o.wave && life > 7 && life < 7.9 ? Math.abs(Math.sin((life - 7) / 0.9 * Math.PI * 2)) : 0;
+    const kiss = o.kiss || 0;                               // 0..1: leaning in for a kiss
+    const look = idle && !o.wave && !kiss && life > 5 && life < 6.4 ? Math.sin((life - 5) / 1.4 * Math.PI) : 0;
+    const bounce = idle && !o.wave && !kiss && life > 7 && life < 7.9 ? Math.abs(Math.sin((life - 7) / 0.9 * Math.PI * 2)) : 0;
     const breathe = idle ? Math.sin(t * 2.4) : 0;
     let hipY, lean, torsoK = 1, headTilt = 0, feet, arms, neck = 0;
     const L = 5.1;                                         // thigh; the shin is a little shorter
@@ -1363,6 +1364,7 @@
       if (o.wave) arms[1] = [1.6 + Math.sin(t * 9) * 0.12, 0.85 + Math.sin(t * 9) * 0.35];
       headTilt = look * -0.12;
     }
+    if (kiss) { lean += 0.2 * kiss; headTilt += 0.06 * kiss; arms = [[-0.16 - 0.5 * kiss, 0.3], [0.14 + 0.75 * kiss, 0.35 + 0.3 * kiss]]; }
     if (o.dead) { arms = [[-2.6, 0.3], [2.6, -0.3]]; headTilt = 0.1; }
 
     const cs = Math.cos(lean), sn = Math.sin(lean);
@@ -1528,7 +1530,7 @@
         c.strokeStyle = FACE_INK; c.lineWidth = 0.4; c.stroke();
         return;
       }
-      if (blink) { line(c, [ex - rx, -0.1, ex, 0.35, ex + rx, -0.1], FACE_INK, 0.55); return; }
+      if (blink || kiss > 0.6) { line(c, [ex - rx, -0.1, ex, 0.35, ex + rx, -0.1], FACE_INK, 0.55); return; }
       oval(c, ex, -0.3, rx, 1.6, '#ffffff');
       oval(c, ex + lx * 0.55 + 0.15, -0.15 + ly * 0.5, rx * 0.78, 1.15, '#3a2418');
       oval(c, ex + lx * 0.55 + 0.15, -0.05 + ly * 0.5, rx * 0.45, 0.7, '#120806');
@@ -1925,9 +1927,14 @@
     c.moveTo(-2.6, -9.4); c.bezierCurveTo(-3, -13, 0.8, -14.6, 3, -13.2); c.bezierCurveTo(4.6, -12.4, 5.6, -11, 5.2, -10);
     c.bezierCurveTo(4.6, -8.6, 2, -8, -2.6, -9.4); c.fillStyle = brown; c.fill();
     poly(c, [-1.6, -13.2, -1.2, -15.6, 0.4, -13.8], brown);
-    line(c, [-0.6, -11.6, 3.6, -12.2], '#2a160c', 0.45);   // face stripe through the eye
-    line(c, [0, -10.4, 3.8, -10.6], pale, 0.6);
-    circle(c, 2.4, -11.6, 0.6, '#140a06');
+    // a happy face, with no stripe on it: across the eye it read as a frown
+    circle(c, 3.3, -9.8, 1.25, pale);                       // muzzle
+    circle(c, 2.3, -11.8, 0.95, '#fff8ea');
+    circle(c, 2.5, -11.75, 0.68, '#140a06');
+    circle(c, 2.72, -12.02, 0.26, '#ffffff');
+    circle(c, 1.2, -10.1, 0.7, 'rgba(255,110,120,.6)');     // rosy cheek
+    c.beginPath(); c.moveTo(2.6, -10); c.quadraticCurveTo(3.6, -8.1, 4.9, -9.8); c.closePath();   // smile
+    c.fillStyle = '#6a2030'; c.fill();
     circle(c, 5.3, -10.4, 0.45, '#2a1526');
     // little arm: waving or clasped
     const wave = o.wave ? Math.sin(t * 10) * 0.6 : 0;

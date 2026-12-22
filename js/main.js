@@ -932,18 +932,23 @@
     let y = at.y;
     still = pose === 'idle' && g.state === 'play' ? still + 1 / 60 : 0;
     const wave = still % 7 > 5.5;
-    if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Dusty; drawing only
+    const kiss = g.state === 'rescue' ? kissing(g.stateT) : 0;
+    if (kiss) pose = 'idle';
+    else if (g.state === 'rescue' && g.stateT > 1.6) {     // a happy little hop with Dusty; drawing only
       const k = Math.abs(Math.sin((g.stateT - 1.6) * 6));
       y -= k * 5;
       if (k > 0.2) pose = 'air';
     }
     // a soft light behind Jordie and a bold outline with a pale rim: easy to find on every screen
     A.halo(ctx, x, y - 15, 24, HERO_GLOW);
-    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave: wave && !kiss, kiss, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
   }
   const HERO_GLOW = 'rgba(255,246,214,.42)';
   const HERO_INK = { width: 1.05, rim: 'rgba(255,250,232,.95)', rimWidth: 0.95 };
   const CRITTER_INK = { width: 0.95, rim: 'rgba(255,246,222,.8)', rimWidth: 0.7 };
+  /* the rescue: after "You came!" the two lean in for a kiss. Returns how far in they are, 0..1 */
+  const KISS = 5.7, KISS_END = 7.9;
+  function kissing(t) { const k = Math.max(0, Math.min(1, Math.min((t - KISS) / 0.7, (KISS_END - t) / 0.3))); return k * k * (3 - 2 * k); }
   function heart(x, y, r) {
     ctx.beginPath();
     ctx.moveTo(x, y + r * 1.1);
@@ -1181,13 +1186,14 @@
       const free = g && g.state === 'rescue', ft = free ? g.stateT : 0;
       A.halo(ctx, q.x + 8, q.y - 14, 28 + (free ? Math.min(1, ft) * 16 : 0), 'rgba(200,255,170,.45)');
       // Dusty waits in the cage, then runs to Jordie and they hop together
-      const reach = free ? g.hero.x + 16 : 0;
+      const reach = free ? g.hero.x + 21 : 0, kiss = free ? kissing(ft) : 0;   // a clear step apart, so neither covers the other
       const cx = free ? Math.max(reach, q.x + 8 - Math.max(0, ft - 0.6) * 26) : q.x + 8;
       const walking = free && ft > 0.6 && cx > reach;
-      const hop = free && !walking && ft > 1.6 ? Math.abs(Math.sin((ft - 1.6) * 6 + 0.8)) * 5 : 0;
+      const hop = free && !walking && !kiss && ft > 1.6 ? Math.abs(Math.sin((ft - 1.6) * 6 + 0.8)) * 5 : 0;
       const cpose = walking ? 'run' : hop > 1 ? 'air' : free ? 'idle' : time % 2 < 1 ? 'idle' : 'air';
-      A.inked(ctx, s, cx - 22, q.y - hop - 50, 44, 54, (k) => A.folk(k, cx, q.y - hop, {
-        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, hat: A.xmas, wave: !free && time % 4 < 1.6,
+      const dx = cx - 1.4 * kiss;   // that last little step in, so the faces meet
+      A.inked(ctx, s, dx - 22, q.y - hop - 50, 44, 54, (k) => A.folk(k, dx, q.y - hop, {
+        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, kiss, hat: A.xmas, wave: !free && time % 4 < 1.6,
         tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0'
       }));
       // golden cage: it lifts away and fades when Dusty is free
@@ -1204,6 +1210,16 @@
           const k = ((ft - 1.6) * 0.6 + i / 3) % 1;
           ctx.globalAlpha = Math.sin(k * Math.PI);
           heart((g.hero.x + cx) / 2 + Math.sin(k * 7 + i) * 4, q.y - 30 - k * 24, 2.6 + i * 0.4);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (free && ft > KISS + 0.6) {   // and a big one for the kiss, with a ring of little ones
+        const a = ft - KISS - 0.6, x = (g.hero.x + cx) / 2;
+        ctx.globalAlpha = Math.max(0, Math.min(1, 2.4 - a));
+        heart(x, q.y - 40 - a * 6, 6.5 * Math.min(1, a * 4) * (1 + Math.sin(a * 9) * 0.08));
+        for (let i = 0; i < 6; i++) {
+          const ang = Math.PI * (1.05 + i * 0.18), d = 8 + Math.min(1.6, a) * 18;
+          heart(x + Math.cos(ang) * d, q.y - 34 + Math.sin(ang) * d, 2.4);
         }
         ctx.globalAlpha = 1;
       }
@@ -1269,11 +1285,11 @@
         const q = screen.goal, t = g.stateT, says = Story.says;
         // everyone on screen, so the words land in clear sky
         const off = Math.max(0, t - 4), king = kingBox(150 + off * off * 60, 62 - off * 30, 0.85);
-        const dusty = folkBox(Math.max(g.hero.x + 16, q.x + 8 - Math.max(0, t - 0.6) * 26), q.y), jordie = folkBox(g.hero.x, g.hero.y);
+        const dusty = folkBox(Math.max(g.hero.x + 21, q.x + 8 - Math.max(0, t - 0.6) * 26), q.y), jordie = folkBox(g.hero.x, g.hero.y);
         const crowd = NEIGHBOURS.map((nb, i) => folkBox(cam + Math.min(nb.x, -20 + (t - 1.2) * 90 - i * 6), GY));
         if (t > 2.8 && t < 4.1) bubble(king, says.bah, cam, cam + V, 3, crowd.concat([jordie, dusty]));
         else if (t > 4.2 && t < 5.6) bubble(dusty, says.came, cam, cam + V, 3, crowd.concat([jordie, king]));
-        else if (t > 5.7) bubble(jordie, says.home, cam, cam + V, 3, crowd.concat([dusty, king]));
+        else if (t > KISS_END + 0.1) bubble(jordie, says.home, cam, cam + V, 3, crowd.concat([dusty, king]));
       }
       drawIris(dt);
       drawTurn(mode === 'paused' ? 0 : dt);
@@ -1447,7 +1463,7 @@
         handle(g.events);
         if (turn < 1) { acc = 0; break; }
         if (mode !== 'play') break;
-        if (g.state === 'rescue' && g.stateT > 7.2) {
+        if (g.state === 'rescue' && g.stateT > KISS_END + 1.6) {
           mode = 'won';
           wonBest = saveBest();
           $('wonscore').textContent = 'Score ' + g.score;
