@@ -16,7 +16,7 @@
     opening: ['A snowy evening in Acorn Hollow\u2026', 'Swoop! The Squirrel King snatches Dusty!', 'Off you go, Jordie. Bring Dusty home!'],
     // speech bubbles in the opening and at the rescue
     says: {
-      hello: 'What a lovely evening!', mine: 'You\u2019re coming with me!', help: 'Jordie!', coming: 'I\u2019m coming, Dusty!',
+      hello: 'What a lovely evening!', reply: 'Perfect for a walk!', hark: 'Did you hear something?', mine: 'You\u2019re coming with me!', help: 'Jordie!', coming: 'I\u2019m coming, Dusty!',
       bah: 'Bah! Next time!', came: 'You came!', home: 'Let\u2019s go home.'
     },
     // what the Squirrel King calls out as each land begins

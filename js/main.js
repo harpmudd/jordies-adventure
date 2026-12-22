@@ -484,7 +484,7 @@
   /* ---------- story moments and page turns: drawing only, the rules never see them ---------- */
   let opening = 0, turn = 1, turnDir = 1, flyby = 9, still = 0;
   const oldPage = document.createElement('canvas'), newPage = document.createElement('canvas');
-  const LEAD = 1.2, OPENING = 9.6 + LEAD, HOME = 172, GRAB = 4.4;   // LEAD: a calm moment before the King comes
+  const LEAD = 5.6, OPENING = 9.6 + LEAD, HOME = 172, GRAB = 4.4;   // LEAD: a chat between the two before the King comes
   const DUSTY = { tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0' };
   /* the neighbours who turn up to celebrate, each their own person; x is where they stop */
   const NEIGHBOURS = [
@@ -588,7 +588,9 @@
     A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (c) => A.squirrel(c, bx, by, time, 1.05, { flap: true }));
     const says = Story.says, lo = cam, hi = cam + V;
     const jordie = folkBox(jx, GY), dusty = folkBox(dx, dy), king = kingBox(bx, by, 1.05);
-    if (opening > 0.5 && t < 2.6) bubble(dusty, says.hello, lo, hi, 48, [jordie, king]);
+    if (opening > 0.5 && opening < 2.7) bubble(dusty, says.hello, lo, hi, 48, [jordie, king]);
+    else if (opening > 2.8 && opening < 5) bubble(jordie, says.reply, lo, hi, 48, [dusty, king]);
+    else if (opening > 5.1 && opening < 7.5) bubble(dusty, says.hark, lo, hi, 48, [jordie, king]);
     else if (t > GRAB && t < 6) bubble(king, says.mine, lo, hi, 48, [jordie, dusty]);
     else if (t > 6 && t < 7.2) bubble([dx - 12, dy - 28, dx + 12, dy], says.help, lo, hi, 48, [jordie, king], true);
     else if (t > 7.4) bubble(jordie, says.coming, lo, hi, 48);
@@ -1424,8 +1426,8 @@
       shake = Math.max(0, shake - dt * 3);
       bump = Math.max(0, bump - dt * 5);
     }
-    // the music darkens from the King's arrival until Jordie says he is coming
-    S.setDark(mode === 'intro' && opening >= LEAD + 1.8 && opening < LEAD + 7.4);
+    // the music darkens when the King arrives and stays dark for the rest of the opening
+    S.setDark(mode === 'intro' && opening >= LEAD + 1.8);
     if (mode === 'intro') {
       acc = 0;
       opening += dt;
