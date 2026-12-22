@@ -1257,7 +1257,6 @@
     c.closePath();
     c.fillStyle = '#d8343f';
     c.fill();
-    line(c, [x - w * 0.2, top - w * 0.9, x - w * 0.9 - sway, top - w * 0.85], 'rgba(255,255,255,.25)', w * 0.18);
     oval(c, x, top + 1, w * 1.05, w * 0.34, '#ffffff');
     circle(c, x - w * 1.35 - sway, top - w * 0.9 + sway * 0.3, w * 0.32, '#ffffff');
   }
@@ -1943,7 +1942,7 @@
   }
 
   /* ---------- the storybook finish: inked, shaded foreground over soft painted distance ---------- */
-  const INK = '#453547';
+  const INK = '#2a1526';
   const pool = [];
   function scratch(i, w, h) {
     const c = pool[i] || (pool[i] = document.createElement('canvas'));
