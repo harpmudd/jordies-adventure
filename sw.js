@@ -1,6 +1,6 @@
 /* Network first, and always checked with the server, so updates show up at once; the cache is only for playing offline. */
-const CACHE = 'jordies-adventure-2026.12.22.1313';
-const FILES = ['./', 'index.html', 'js/story.js?v=2026.12.22.1313', 'js/core.js?v=2026.12.22.1313', 'js/art.js?v=2026.12.22.1313', 'js/audio.js?v=2026.12.22.1313', 'js/main.js?v=2026.12.22.1313', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'fonts/berkshire-swash.woff2', 'fonts/grandstander.woff2'];
+const CACHE = 'jordies-adventure-2026.12.22.1323';
+const FILES = ['./', 'index.html', 'js/story.js?v=2026.12.22.1323', 'js/core.js?v=2026.12.22.1323', 'js/art.js?v=2026.12.22.1323', 'js/audio.js?v=2026.12.22.1323', 'js/main.js?v=2026.12.22.1323', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'fonts/berkshire-swash.woff2', 'fonts/grandstander.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(
   caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(
