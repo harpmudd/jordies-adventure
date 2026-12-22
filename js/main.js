@@ -939,13 +939,13 @@
       y -= k * 5;
       if (k > 0.2) pose = 'air';
     }
-    // a soft light behind Jordie and a bold outline with a pale rim: easy to find on every screen
+    // a soft light behind Jordie and a bold outline: easy to find on every screen
     A.halo(ctx, x, y - 15, 24, HERO_GLOW);
     A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave: wave && !kiss, kiss, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
   }
   const HERO_GLOW = 'rgba(255,246,214,.42)';
-  const HERO_INK = { width: 1.05, rim: 'rgba(255,250,232,.95)', rimWidth: 0.95 };
-  const CRITTER_INK = { width: 0.95, rim: 'rgba(255,246,222,.8)', rimWidth: 0.7 };
+  const HERO_INK = { width: 1.05 };
+  const CRITTER_INK = { width: 0.95 };
   /* the rescue: after "You came!" the two lean in for a kiss. Returns how far in they are, 0..1 */
   const KISS = 5.7, KISS_END = 7.9;
   function kissing(t) { const k = Math.max(0, Math.min(1, Math.min((t - KISS) / 0.7, (KISS_END - t) / 0.3))); return k * k * (3 - 2 * k); }

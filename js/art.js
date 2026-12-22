@@ -1174,8 +1174,8 @@
       const x0 = Math.max(-4, s.x), x1 = Math.min(W + 4, s.x + s.w);
       inked(c, scale, x0 - 3, s.y - 6, x1 - x0 + 6, (s.thin ? 22 : H + 4 - s.y) + 6, (k) => paintSolid(k, r, land.id, s, screen.pits), { width: 0.85, shade: 0.35 });
     });
-    // hazards: a heavy ink line and a pale rim, so they stand clear on light snow and dark caves alike
-    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z), { width: 1, rim: 'rgba(255,246,222,.75)', rimWidth: 0.7 }));
+    // hazards: a heavy ink line, so they stand clear of the scenery
+    screen.haz.forEach((z) => inked(c, scale, z.x - 8, GY - z.h - 6, z.w + 16, z.h + 12, (k) => paintHazard(k, r, land.id, z), { width: 1 }));
     finish(c, scale, land.id);
   }
 
@@ -1974,13 +1974,6 @@
     ink.drawImage(art.canvas, 0, 0, w, h, 0, 0, w, h);
     ink.globalCompositeOperation = 'source-in';
     const r = (o.width || 0.75), dx = Math.round((bx - pad) * scale) / scale, dy = Math.round((by - pad) * scale) / scale, dw = w / scale, dh = h / scale;
-    if (o.rim) {
-      // a light rim outside the ink line, so dark figures still stand clear of dark scenery
-      ink.fillStyle = o.rim;
-      ink.fillRect(0, 0, w, h);
-      const rr = r + (o.rimWidth || 0.8);
-      for (let i = 0; i < 4; i++) dst.drawImage(ink.canvas, 0, 0, w, h, dx + Math.cos(i * TAU / 4 + 0.4) * rr, dy + Math.sin(i * TAU / 4 + 0.4) * rr, dw, dh);   // four stamps are plenty under the ink
-    }
     ink.fillStyle = o.ink || INK;
     ink.fillRect(0, 0, w, h);
     for (let i = 0; i < 8; i++) dst.drawImage(ink.canvas, 0, 0, w, h, dx + Math.cos(i * TAU / 8) * r, dy + Math.sin(i * TAU / 8) * r, dw, dh);
