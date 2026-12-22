@@ -16,6 +16,12 @@
 <button id="d">D: label click twice (on, off)</button>
 <button id="e">E: navigator.vibrate(40)</button>
 <div class="sw"><label><input type="checkbox" switch id="f"> F: tap this switch yourself</label></div>
+<p>New tests. Tap these directly:</p>
+<div style="position:relative;margin:10px 0"><button id="g" style="margin:0">G: a button with an invisible switch on top</button>
+  <input type="checkbox" switch style="position:absolute;inset:0;width:100%;height:100%;opacity:0.02;margin:0;-webkit-appearance:none;appearance:none"></div>
+<label id="h" style="display:block;margin:10px 0;padding:16px;border:2px solid #333;border-radius:12px;background:#f3e3b8;text-align:center">H: a label with a hidden switch inside<input type="checkbox" switch style="position:absolute;opacity:0;width:1px;height:1px"></label>
+<div style="position:relative;margin:10px 0"><button style="margin:0">I: invisible switch, normal size</button>
+  <input type="checkbox" switch style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0.02;margin:0"></div>
 <script>
  const mk = (hide) => {
    const l = document.createElement('label'), i = document.createElement('input');
