@@ -22,7 +22,12 @@
 <label id="h" style="display:block;margin:10px 0;padding:16px;border:2px solid #333;border-radius:12px;background:#f3e3b8;text-align:center">H: a label with a hidden switch inside<input type="checkbox" switch style="position:absolute;opacity:0;width:1px;height:1px"></label>
 <div style="position:relative;margin:10px 0"><button style="margin:0">I: invisible switch, normal size</button>
   <input type="checkbox" switch style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0.02;margin:0"></div>
+<p>Last test: the switch inside the button itself.</p>
+<button id="j" style="position:relative">J: a button that contains an invisible switch<input type="checkbox" switch style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0.02;margin:0;-webkit-appearance:none;appearance:none"></button>
+<p id="jout">J presses: 0 (the button's own click should count each tap)</p>
 <script>
+ let jn = 0; document.getElementById('j').addEventListener('click', () => { document.getElementById('jout').textContent = 'J presses: ' + (++jn) + ' (the button\'s own click should count each tap)'; });
+
  const mk = (hide) => {
    const l = document.createElement('label'), i = document.createElement('input');
    i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i);
