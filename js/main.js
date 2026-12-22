@@ -374,7 +374,10 @@
     const isBest = won ? wonBest : g.score > best;
     record();
     $('overscore').textContent = 'Score ' + g.score + (isBest ? '  ·  new best!' : '');
-    $('namerow').hidden = !(entry || (SHARED && pending));
+    // a name is only asked for when the score beats tenth place
+    const rows = family || table.filter((r) => r !== entry);
+    if (pending && !(rows.length < 10 || pending.score > rows[9].score)) pending = null;
+    $('namerow').hidden = !(pending && (entry || SHARED));
     // when there is a score to keep, putting a name to it is the thing to do next
     $('addscore').hidden = $('namerow').hidden;
     $('again').textContent = won ? 'Play again' : 'Try again';
