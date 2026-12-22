@@ -584,9 +584,9 @@
     const by = t < GRAB ? 46 + (GY - 72) * k * k - 24 * k : GY - 50 - fly * 20;
     const dx = t < GRAB ? HOME : bx, dy = t < GRAB ? GY : by + 49;   // slung low enough that the King never hides her face
     const run = Math.max(0, t - 8.4), jx = HOME - 52 + run * 55;
-    A.inked(ctx, scale, jx - 24, GY - 48, 48, 54, (c) => A.folk(c, jx, GY, Object.assign({ face: 1, t: time, pose: run ? 'run' : 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.inked(ctx, scale, jx - 24, GY - 48, 48, 54, (c) => A.folk(c, jx, GY, Object.assign({ face: 1, t: time, pose: run ? 'run' : 'idle', hat: A.xmas, scared: t > GRAB && t < 7.4 }, OUTFITS[prefs.outfit])), HERO_INK);
     A.inked(ctx, scale, dx - 24, dy - 50, 48, 54, (c) => A.folk(c, dx, dy, Object.assign({
-      face: -1, t: time, pose: t < GRAB ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.8 || t > GRAB
+      face: -1, t: time, pose: t < GRAB ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.8, scared: t > GRAB
     }, DUSTY)));
     A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (c) => A.squirrel(c, bx, by, time, 1.05, { flap: true }));
     const says = Story.says, lo = cam, hi = cam + V;

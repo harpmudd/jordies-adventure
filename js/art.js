@@ -1519,7 +1519,7 @@
       c.fillStyle = hair; c.fill();
     }
     // eyes: big, with a white, a dark iris and a catch-light, looking where the moment says
-    const blink = !o.dead && ((t + (dusty ? 3 : 1.7)) % 3.9) < 0.13;
+    const blink = !o.dead && !o.scared && ((t + (dusty ? 3 : 1.7)) % 3.9) < 0.13;
     const lx = clamp(look * -1.4 + (run ? 0.4 : air ? 0.3 : 0), -1, 0.5), ly = air ? mix(-0.4, 0.5, fall) : duck ? 0.25 : 0;
     const eyes = [[1.4, 1.0], [4.25, 1.15]];
     eyes.forEach(([ex, rx]) => {
@@ -1530,6 +1530,13 @@
         return;
       }
       if (blink || kiss > 0.6) { line(c, [ex - rx, -0.1, ex, 0.35, ex + rx, -0.1], FACE_INK, 0.55); return; }
+      if (o.scared) {   // wide eyes with small pupils
+        oval(c, ex, -0.3, rx + 0.2, 1.9, '#ffffff');
+        circle(c, ex + 0.15, -0.1, 0.62, '#120806');
+        circle(c, ex - 0.05, -0.35, 0.22, '#ffffff');
+        c.beginPath(); c.ellipse(ex, -0.3, rx + 0.3, 2, 0, 0, TAU); c.strokeStyle = FACE_INK; c.lineWidth = 0.3; c.stroke();
+        return;
+      }
       oval(c, ex, -0.3, rx, 1.6, '#ffffff');
       oval(c, ex + lx * 0.55 + 0.15, -0.15 + ly * 0.5, rx * 0.78, 1.15, '#3a2418');
       oval(c, ex + lx * 0.55 + 0.15, -0.05 + ly * 0.5, rx * 0.45, 0.7, '#120806');
@@ -1539,10 +1546,11 @@
     });
     // brows: up in the air, low and set when ducking
     const brow = (air ? -0.6 : duck ? 0.45 : o.wave ? -0.4 : 0) + (girl ? 0.35 : 0);
-    eyes.forEach(([ex], i) => line(c, [ex - 0.9, -2.5 + brow + (duck ? (i ? 0.35 : -0.1) : 0), ex, -2.95 + brow, ex + 0.9, -2.6 + brow + (duck ? (i ? -0.2 : 0.3) : 0)], style === 'elder' ? '#eef0f5' : lk.skin ? '#2a160f' : '#5a3020', style === 'elder' ? 0.85 : 0.5));
+    eyes.forEach(([ex], i) => line(c, o.scared ? [ex - 1, i ? -4 : -2.8, ex, -3.5, ex + 1, i ? -2.8 : -4] : [ex - 0.9, -2.5 + brow + (duck ? (i ? 0.35 : -0.1) : 0), ex, -2.95 + brow, ex + 0.9, -2.6 + brow + (duck ? (i ? -0.2 : 0.3) : 0)], style === 'elder' ? '#eef0f5' : lk.skin ? '#2a160f' : '#5a3020', style === 'elder' ? 0.85 : 0.5));
     // mouth
     const mx = 3.4, my = 3.6;
     if (o.dead) oval(c, mx, my + 0.2, 0.75, 0.9, '#7a2e26');
+    else if (o.scared) { oval(c, mx, my + 0.5, 1.05, 1.35, '#5a1c18'); oval(c, mx, my + 1.2, 0.6, 0.4, '#f07a78'); }
     else if ((air && fall < 0.55) || o.wave) {
       // a big open smile
       c.beginPath(); c.moveTo(mx - 1.5, my - 0.3); c.quadraticCurveTo(mx, my - 0.6, mx + 1.6, my - 0.4); c.quadraticCurveTo(mx + 0.4, my + 2.4, mx - 1.5, my - 0.3);
