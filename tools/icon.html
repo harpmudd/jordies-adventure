@@ -39,7 +39,7 @@
   const fx = 256 / s - 1.8, fy = 512 / s + 11;                            // where his feet would be, in world units
   c.save();
   c.scale(s, s);
-  A.inked(c, s * k, fx - 24, fy - 48, 48, 54, (q) => A.folk(q, fx, fy, { face: 1, t: 0.55, pose: 'idle', wave: true }), { width: 0.5, rim: 'rgba(255,250,232,.95)', rimWidth: 0.45 });
+  A.inked(c, s * k, fx - 24, fy - 48, 48, 54, (q) => A.folk(q, fx, fy, { face: 1, t: 0.55, pose: 'idle', wave: true }), { width: 0.75 });
   c.restore();
   document.title = 'ready';
 })();
