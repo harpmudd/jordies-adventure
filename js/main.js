@@ -313,10 +313,13 @@
     document.querySelectorAll('.scores').forEach((list) => {
       list.textContent = '';
       rows.forEach((e) => {
-        const li = document.createElement('li'), pts = document.createElement('span');
-        li.textContent = e.name + ' · ' + (C.SKILLS[e.skill] || C.SKILLS[3]).name + (e.journey ? ' · J' + e.journey : '');
-        pts.textContent = e.score;
-        li.append(pts);
+        const li = document.createElement('li'), row = document.createElement('div');
+        row.className = 'row';
+        const part = (cls, text) => { const el = document.createElement('span'); el.className = cls; el.textContent = text; row.append(el); };
+        part('who', e.name);
+        part('tag', (C.SKILLS[e.skill] || C.SKILLS[3]).name + (e.journey ? ' · J' + e.journey : ''));
+        part('pts', e.score);
+        li.append(row);
         li.classList.toggle('new', !!mine(e) || e === flashing);
         li.classList.toggle('flash', e === flashing);
         list.append(li);
