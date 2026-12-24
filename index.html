@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.24.0940">
+<meta name="version" content="2026.12.24.0957">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -348,6 +348,13 @@
   body.desktop #title .logo { flex: 0 0 auto; align-self: center; padding-top: 0; }
   body.desktop #title.show .card { margin: 0; width: min(100%, 440px); }
   body:not(.desktop) .desktoponly { display: none; }
+  /* on the menus the ground edge (white in snow) would sit hard against the card, so it shows only in play */
+  @media (orientation: portrait) { body:not(.playing) #controls { --soil-crown: none; box-shadow: inset 0 22px 20px -12px rgba(0,0,0,.6); } }
+  /* sideways phones: the buttons move in from the screen's reserved edge, so the menus must too */
+  @media (orientation: landscape) {
+    body:not(.desktop) #title.show { padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(80px + env(safe-area-inset-right)); }
+    body:not(.desktop) .panel:not(#title) { padding-left: calc(78px + env(safe-area-inset-left)); padding-right: calc(78px + env(safe-area-inset-right)); }
+  }
 </style>
 </head>
 <body>
@@ -446,11 +453,11 @@
   <button class="plain" id="finish">Title screen</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.24.0940"></script>
-<script src="js/core.js?v=2026.12.24.0940"></script>
-<script src="js/art.js?v=2026.12.24.0940"></script>
-<script src="js/audio.js?v=2026.12.24.0940"></script>
-<script src="js/main.js?v=2026.12.24.0940"></script>
+<script src="js/story.js?v=2026.12.24.0957"></script>
+<script src="js/core.js?v=2026.12.24.0957"></script>
+<script src="js/art.js?v=2026.12.24.0957"></script>
+<script src="js/audio.js?v=2026.12.24.0957"></script>
+<script src="js/main.js?v=2026.12.24.0957"></script>
 </body>
 </html>
 
