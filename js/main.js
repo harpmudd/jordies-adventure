@@ -448,7 +448,12 @@
     announce('Journey ' + g.journey, Story.again);
     show(null);
   });
-  $('mute').addEventListener('click', () => { S.init(); setPref('music', prefs.music ? 0 : 1); });
+  let wasSilent = false;   // was the sound still asleep when this press began?
+  $('mute').addEventListener('click', () => {
+    S.init();
+    if (prefs.music && wasSilent) { wasSilent = false; return; }   // nothing was playing yet: this tap starts it, not stops it
+    setPref('music', prefs.music ? 0 : 1);
+  });
   /* share: phones get their own share sheet, computers get the link copied */
   const LINK = 'https://harpmudd.github.io/jordies-adventure/';
   let shareTimer = 0;
@@ -481,6 +486,9 @@
       if (mode === 'play' || mode === 'paused') { unstash(); keepAwake(); }
     }
   });
+  /* browsers keep sound asleep until a touch, click or key; phones count the finger lifting, not landing */
+  ['pointerdown', 'keydown'].forEach((type) => window.addEventListener(type, () => { wasSilent = !S.running(); }, { capture: true }));
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((type) => window.addEventListener(type, () => S.init(), { capture: true }));
   window.addEventListener('pointerdown', (e) => {
     S.init();
     if (e.target.closest && e.target.closest('#tools')) return;

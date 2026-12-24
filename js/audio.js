@@ -338,6 +338,7 @@
     ambience(name, stream) { amb = name; water = !!stream; },
     setMusic(on) { musicOn = on; if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, ac.currentTime, 0.05); },
     setSfx(on) { sfxOn = on; if (sfxBus) sfxBus.gain.setTargetAtTime(on ? SFX_VOL : 0, ac.currentTime, 0.05); },
+    running() { return !!ac && ac.state === 'running'; },
     setHurry(h) { hurry = h; },
     setDark(d) { dark = d; },
     suspend() { held = true; if (ac) ac.suspend(); },   // stays quiet through taps until resume()
