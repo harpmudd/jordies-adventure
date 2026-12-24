@@ -120,8 +120,12 @@
     S.init();
     if (!e.repeat && JUMPKEYS.includes(e.code) && mode === 'play') jumpQueued = true;
     if (!e.repeat && e.code === 'KeyP') togglePause();
-    // Esc is the Leave button; pressed again on the goodbye card it goes back in
-    if (!e.repeat && e.code === 'Escape') { if (document.body.classList.contains('leaving')) stay(); else leave(); }
+    // Esc leaves only from the title screen (and comes back from the goodbye card); in a game it pauses
+    if (!e.repeat && e.code === 'Escape') {
+      if (document.body.classList.contains('leaving')) stay();
+      else if ($('title').classList.contains('show')) leave();
+      else togglePause();
+    }
     if (!e.repeat && (e.code === 'Enter' || e.code === 'Space') && mode !== 'play') {
       const b = document.querySelector('.panel.show button.primary:not([hidden])');
       if (b) b.click();
