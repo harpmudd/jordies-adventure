@@ -449,6 +449,21 @@
     show(null);
   });
   $('mute').addEventListener('click', () => { S.init(); setPref('music', prefs.music ? 0 : 1); });
+  /* share: phones get their own share sheet, computers get the link copied */
+  const LINK = 'https://harpmudd.github.io/jordies-adventure/';
+  let shareTimer = 0;
+  $('share').addEventListener('click', () => {
+    const label = $('share').querySelector('span');
+    const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(LINK) : Promise.reject()).then(() => {
+      label.textContent = 'Copied!';
+      clearTimeout(shareTimer);
+      shareTimer = setTimeout(() => { label.textContent = 'Share'; }, 2000);
+    }).catch(() => window.prompt('Copy this link to share the game:', LINK));
+    if (navigator.share && !document.body.classList.contains('desktop')) {
+      navigator.share({ title: 'Jordie’s Adventure', text: 'Come play Jordie’s Adventure!', url: LINK })
+        .catch((e) => { if (e.name !== 'AbortError') copy(); });   // closing the sheet is not an error
+    } else copy();
+  });
   const fsEl = document.documentElement;
   if (!fsEl.requestFullscreen) $('full').hidden = true;
   $('full').addEventListener('click', () => {

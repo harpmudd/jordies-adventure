@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.24.1413">
+<meta name="version" content="2026.12.24.1421">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -121,6 +121,8 @@
   #mute.off { text-decoration: none; opacity: .65; }
   #mute.off::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -2px; border-radius: 2px; background: #ff5a4d; transform: rotate(-38deg); }
   body.story #tools #pause { display: none; }
+  body.playing #tools #share { display: none; }   /* sharing is for the menus, not mid-game */
+  #share svg { display: block; }
   .options .opt { display: flex; align-items: center; gap: 5px; margin: 6px 0; }
   .options .opt > span { flex: 0 0 5.6em; font-weight: 700; }
   .options button { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 7px 2px; border-radius: 9px; border: 2px solid var(--ink); color: var(--cream); background: linear-gradient(#a96d43, #744126); touch-action: manipulation; }
@@ -379,6 +381,7 @@
   <button class="tool" id="pause" aria-label="Pause"><i>&#10074;&#10074;</i><span>Pause</span></button>
   <button class="tool" id="mute" aria-label="Music on"><i>&#9835;</i><span>Music</span></button>
   <button class="tool" id="full" aria-label="Full screen"><i>&#9974;&#xFE0E;</i><span>Full screen</span></button>
+  <button class="tool" id="share" aria-label="Share the game with a friend"><i><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14V3M7.5 7L12 2.6 16.5 7M7 11H5v10h14V11h-2"/></svg></i><span>Share</span></button>
   <button class="tool" id="exit" aria-label="Leave the game"><i>&#10005;</i><span>Leave</span></button>
 </div>
 
@@ -458,11 +461,11 @@
   <button class="plain" id="finish">Title screen</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.24.1413"></script>
-<script src="js/core.js?v=2026.12.24.1413"></script>
-<script src="js/art.js?v=2026.12.24.1413"></script>
-<script src="js/audio.js?v=2026.12.24.1413"></script>
-<script src="js/main.js?v=2026.12.24.1413"></script>
+<script src="js/story.js?v=2026.12.24.1421"></script>
+<script src="js/core.js?v=2026.12.24.1421"></script>
+<script src="js/art.js?v=2026.12.24.1421"></script>
+<script src="js/audio.js?v=2026.12.24.1421"></script>
+<script src="js/main.js?v=2026.12.24.1421"></script>
 </body>
 </html>
 
