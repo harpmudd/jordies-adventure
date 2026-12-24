@@ -1,72 +1,72 @@
 [
  {
-  "name": "Mike",
-  "score": 37300,
-  "skill": 3,
-  "journey": 2,
-  "date": "2026-12-23"
- },
- {
-  "name": "Baxter",
+  "name": "Gizmo",
   "score": 2400,
   "skill": 3,
   "journey": 1,
-  "date": "2026-12-22"
+  "date": "2026-12-24"
+ },
+ {
+  "name": "Winnie",
+  "score": 2100,
+  "skill": 3,
+  "journey": 1,
+  "date": "2026-12-24"
  },
  {
   "name": "Gizmo",
-  "score": 2100,
-  "skill": 3,
-  "journey": 1,
-  "date": "2026-12-22"
- },
- {
-  "name": "Mike",
-  "score": 2100,
-  "skill": 3,
-  "journey": 1,
-  "date": "2026-12-23"
- },
- {
-  "name": "Baxter",
   "score": 1800,
   "skill": 3,
   "journey": 1,
-  "date": "2026-12-22"
- },
- {
-  "name": "Winnie",
-  "score": 1600,
-  "skill": 3,
-  "journey": 1,
-  "date": "2026-12-22"
+  "date": "2026-12-24"
  },
  {
   "name": "Jack",
+  "score": 1600,
+  "skill": 3,
+  "journey": 1,
+  "date": "2026-12-24"
+ },
+ {
+  "name": "Baxter",
   "score": 1400,
   "skill": 3,
   "journey": 1,
-  "date": "2026-12-22"
+  "date": "2026-12-24"
  },
  {
-  "name": "Winnie",
+  "name": "Jack",
   "score": 1200,
   "skill": 3,
   "journey": 1,
-  "date": "2026-12-22"
+  "date": "2026-12-24"
  },
  {
-  "name": "Gizmo",
+  "name": "Baxter",
   "score": 1000,
   "skill": 3,
   "journey": 1,
-  "date": "2026-12-22"
+  "date": "2026-12-24"
  },
  {
-  "name": "Winnie",
+  "name": "Baxter",
   "score": 800,
   "skill": 3,
   "journey": 1,
-  "date": "2026-12-22"
+  "date": "2026-12-24"
+ },
+ {
+  "name": "Jack",
+  "score": 600,
+  "skill": 3,
+  "journey": 1,
+  "date": "2026-12-24"
+ },
+ {
+  "name": "Winnie",
+  "score": 400,
+  "skill": 3,
+  "journey": 1,
+  "date": "2026-12-24"
  }
 ]
