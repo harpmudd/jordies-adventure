@@ -48,13 +48,13 @@
       chords: 'Cm Ab Fm G Cm Eb G Cm',
       tune: 'C5 C5 Eb5 G5 C6:2 G5:2  Ab5 G5 Eb5 C5 Eb5:4  F5 F5 Ab5 C6 F6:2 C6:2  D6 B5 G5 D5 B4:4  C5 Eb5 G5 C6 Eb6:2 D6 C6  Bb5:2 G5 Eb5 G5:2 Bb5:2  B5 G5 D5 G5 B5 D6 F6 D6  C6:4 C5:2 -:2' }
   };
-  /* Christmas title: "Deck the Halls", a traditional Welsh carol in the public domain */
+  /* Christmas title: the chorus of "Jingle Bells" (James Pierpont, 1857), in the public domain */
   SONGS.noel = { bpm: 116, bar: 8, lead: 'bell', drums: false,
-    chords: 'D D A D  D D A D  A D E A  D D G D',
-    tune: 'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  E5 F#5 G5 E5 F#5:3 E5  D5:2 C#5:2 D5:4 ' +
-          'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  E5 F#5 G5 E5 F#5:3 E5  D5:2 C#5:2 D5:4 ' +
-          'E5:3 F#5 G5:2 E5:2  F#5:3 G5 A5:2 E5:2  F#5 Ab5 A5:2 B5 C#6 D6:2  C#6:2 B5:2 A5:4 ' +
-          'A5:3 G5 F#5:2 E5:2  D5:2 E5:2 F#5:2 D5:2  B5 B5 B5 B5 A5:3 G5  F#5:2 E5:2 D5:4' };
+    chords: 'D D D D  G D E A  D D D D  G D A D',
+    tune: 'F#5:2 F#5:2 F#5:4  F#5:2 F#5:2 F#5:4  F#5:2 A5:2 D5:3 E5  F#5:8 ' +
+          'G5:2 G5:2 G5:3 G5  G5:2 F#5:2 F#5:2 F#5 F#5  F#5:2 E5:2 E5:2 F#5:2  E5:4 A5:4 ' +
+          'F#5:2 F#5:2 F#5:4  F#5:2 F#5:2 F#5:4  F#5:2 A5:2 D5:3 E5  F#5:8 ' +
+          'G5:2 G5:2 G5:3 G5  G5:2 F#5:2 F#5:2 F#5 F#5  A5:2 A5:2 G5:2 E5:2  D5:6 -:2' };
   /* a second half for each land, so the tunes wear well */
   const MORE = {
     village: ['C D Bm Em C G A D', 'E5:2 G5 C6:2 B5  A5:3 F#5:2 D5  D5:2 F#5 B5:2 A5  G5:4 -:2  E5:2 C5 E5:2 G5  B5:2 G5 D5:3  C#5:2 E5 A5:2 G5  F#5:2 E5 D5:2 -'],
@@ -65,7 +65,7 @@
   };
   Object.entries(MORE).forEach(([k, v]) => { SONGS[k].chords += ' ' + v[0]; SONGS[k].tune += '  ' + v[1]; });
   Object.values(SONGS).forEach((s) => { s.notes = melody(s.tune); s.prog = s.chords.split(/\s+/); });
-  const XMAS = !!(root.Art && root.Art.xmas);   // the Christmas title tune is "Deck the Halls"
+  const XMAS = !!(root.Art && root.Art.xmas);   // the Christmas title tune is "Jingle Bells"
 
   function init() {
     if (ac) { if (!held && ac.state !== 'running') ac.resume(); return; }
@@ -235,7 +235,7 @@
 
   /* while the King is about, the title tune (both are in D) turns to D minor: F# and B drop a
      half step, the pace slows and a low flute takes over from the bells */
-  const MINOR = { D: 'Dm', Bm: 'Bb', G: 'Gm' };
+  const MINOR = { D: 'Dm', Bm: 'Bb', G: 'Gm', E: 'A' };
   function darken(f) {
     const pc = ((Math.round(12 * Math.log2(f / 440)) + 69) % 12 + 12) % 12;
     return pc === 6 || pc === 11 ? f * Math.pow(2, -1 / 12) : f;

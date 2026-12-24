@@ -91,7 +91,7 @@ The game is plain HTML and JavaScript with no build step.
 
 ## Credits
 
-- "Deck the Halls", played at Christmas, is a traditional Welsh carol.
+- "Jingle Bells" (James Pierpont, 1857), played at Christmas, is in the public domain.
 - Lettering: [Berkshire Swash](https://fonts.google.com/specimen/Berkshire+Swash)
   by Brian J. Bonislawsky (Astigmatic) and
   [Grandstander](https://fonts.google.com/specimen/Grandstander) by the
