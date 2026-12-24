@@ -119,7 +119,9 @@
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     S.init();
     if (!e.repeat && JUMPKEYS.includes(e.code) && mode === 'play') jumpQueued = true;
-    if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) togglePause();
+    if (!e.repeat && e.code === 'KeyP') togglePause();
+    // Esc is the Leave button; pressed again on the goodbye card it goes back in
+    if (!e.repeat && e.code === 'Escape') { if (document.body.classList.contains('leaving')) stay(); else leave(); }
     if (!e.repeat && (e.code === 'Enter' || e.code === 'Space') && mode !== 'play') {
       const b = document.querySelector('.panel.show button.primary:not([hidden])');
       if (b) b.click();
@@ -228,9 +230,9 @@
   }
   function leave() {
     if (document.body.classList.contains('leaving')) return;
-    leftFrom = { mode, panel: (document.querySelector('.panel.show') || {}).id || null };
     endOpening();
-    endMap();
+    endMap();                       // skip these first, so Keep playing returns to the game and not to a frozen story
+    leftFrom = { mode, panel: (document.querySelector('.panel.show') || {}).id || null };
     stash();
     send();
     if (mode === 'play') mode = 'paused';

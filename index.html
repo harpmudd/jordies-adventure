@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Jordie’s Adventure</title>
 <meta name="claude:search" content="A screen-by-screen jumping platform game in a storybook style. Run, duck and leap through woods, downs, a crystal cavern and a castle to free Dusty, with on-screen touch controls for portrait or landscape.">
-<meta name="version" content="2026.12.24.0936">
+<meta name="version" content="2026.12.24.0938">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#171026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -347,6 +347,7 @@
   body.desktop #title.show { flex-direction: column; justify-content: flex-start; justify-content: safe flex-start; align-items: center; gap: clamp(32px, 6vh, 64px); padding: 3vh 16px 12px; }
   body.desktop #title .logo { flex: 0 0 auto; align-self: center; padding-top: 0; }
   body.desktop #title.show .card { margin: 0; width: min(100%, 440px); }
+  body:not(.desktop) .desktoponly { display: none; }
 </style>
 </head>
 <body>
@@ -423,7 +424,7 @@
 </div></div>
 
 <div class="panel" id="bye"><div class="card"><h2>See you soon!</h2>
-  <p>Your place is saved. You can swipe the game away now.</p>
+  <p>Your place is saved. You can <span class="touchonly">swipe the game away</span><span class="desktoponly">close this window</span> now.</p>
   <button class="primary" id="stay">Keep playing</button>
   <button class="plain" id="byetitle">Quit to title</button>
 </div></div>
@@ -445,11 +446,11 @@
   <button class="plain" id="finish">Title screen</button>
 </div></div>
 
-<script src="js/story.js?v=2026.12.24.0936"></script>
-<script src="js/core.js?v=2026.12.24.0936"></script>
-<script src="js/art.js?v=2026.12.24.0936"></script>
-<script src="js/audio.js?v=2026.12.24.0936"></script>
-<script src="js/main.js?v=2026.12.24.0936"></script>
+<script src="js/story.js?v=2026.12.24.0938"></script>
+<script src="js/core.js?v=2026.12.24.0938"></script>
+<script src="js/art.js?v=2026.12.24.0938"></script>
+<script src="js/audio.js?v=2026.12.24.0938"></script>
+<script src="js/main.js?v=2026.12.24.0938"></script>
 </body>
 </html>
 
