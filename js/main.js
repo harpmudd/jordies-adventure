@@ -1577,6 +1577,7 @@
   document.querySelectorAll('.version').forEach((el) => { el.textContent = 'Version ' + VERSION; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForUpdate(); });
   lookForUpdate();
+  S.init();   // try for music straight away; where the browser says no, the first tap or key starts it
   // used by the automated browser check
   window.__game = () => ({ g, mode, prefs, saves, turn, opening, cam, V });
 })();
