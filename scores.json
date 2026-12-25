@@ -29,6 +29,13 @@
  },
  {
   "name": "George",
+  "score": 4000,
+  "skill": 3,
+  "journey": 1,
+  "date": "2026-12-25"
+ },
+ {
+  "name": "George",
   "score": 3900,
   "skill": 3,
   "journey": 1,
@@ -61,12 +68,5 @@
   "skill": 3,
   "journey": 1,
   "date": "2026-12-25"
- },
- {
-  "name": "Gizmo",
-  "score": 2400,
-  "skill": 3,
-  "journey": 1,
-  "date": "2026-12-24"
  }
 ]
