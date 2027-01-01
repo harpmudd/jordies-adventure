@@ -12,6 +12,13 @@
     const d = new Date();
     return d.getMonth() === 11 && d.getDate() <= 25;
   })();
+  /* New Year trim on the 1st and 2nd of January. ?ny=1 or ?ny=0 forces it for testing. */
+  const NEWYEAR = (() => {
+    const q = /[?&]ny=([01])/.exec((root.location && root.location.search) || '');
+    if (q) return q[1] === '1';
+    const d = new Date();
+    return !XMAS && d.getMonth() === 0 && d.getDate() <= 2;
+  })();
   const SNOW = '#f4f8ff';
   const OUTDOOR = { village: 1, woods: 1, fields: 1 };
 
@@ -1261,6 +1268,52 @@
     circle(c, x - w * 1.35 - sway, top - w * 0.9 + sway * 0.3, w * 0.32, '#ffffff');
   }
 
+  /* a striped paper party hat perched on the cap, with a gold bobble */
+  function partyHat(c, x, top, w, t, flop, color) {
+    const tipX = x - w * 0.35 - Math.sin(t * 3) * 0.35 - (flop || 0), tipY = top - w * 2.1;
+    poly(c, [x - w * 0.8, top + 1.2, tipX, tipY, x + w * 0.8, top + 1.2], color);
+    [0.3, 0.64].forEach((k) => {
+      const half = w * 0.8 * (1 - k), mx = x + (tipX - x) * k, my = top + 1.2 + (tipY - top - 1.2) * k;
+      line(c, [mx - half, my + 0.3, mx + half, my - 0.9], '#fff3c4', 1);
+    });
+    oval(c, x, top + 1.2, w * 0.86, w * 0.2, '#ffd25a');
+    circle(c, tipX, tipY, w * 0.3, '#ffd25a');
+  }
+
+  /* slow, soft fireworks across the sky from x0, w wide: a rising spark, then a ring that drifts down and fades */
+  const fired = [];   // the last thing each rocket did, so each sound is asked for once
+  function fireworks(c, x0, w, t, on) {
+    const colors = ['#ffd25a', '#ff8fb0', '#8fe4f4', '#b8f59a', '#d6b4ff'];
+    const alpha = c.globalAlpha;
+    for (let i = 0; i < 4; i++) {
+      const T = t / 3.6 + i * 0.27, n = Math.floor(T), p = T - n;
+      const stage = n + ':' + (p < 0.22 ? 'whistle' : 'pop');
+      if (fired[i] !== stage) {
+        // not on the very first frame, which would sound all four at once
+        if (on && fired[i] !== undefined) on(p < 0.22 ? 'whistle' : 'pop');
+        fired[i] = stage;
+      }
+      const r = rng(n * 131 + i * 977 + 7);
+      r(); r();
+      const x = x0 + w * (0.08 + 0.84 * r()), y = 22 + 58 * r(), color = colors[(n + i * 2) % colors.length];
+      if (p < 0.22) {
+        const k = p / 0.22;
+        c.globalAlpha = 0.9;
+        line(c, [x, y + (1 - k) * 60 + 7, x, y + (1 - k) * 60], '#fff3c4', 1.1);
+        continue;
+      }
+      const k = (p - 0.22) / 0.78, grow = 1 - Math.pow(1 - k, 3);
+      c.globalAlpha = Math.max(0, 1 - k * k);
+      for (let j = 0; j < 14; j++) {
+        const a = j / 14 * TAU, d = 27 * grow * (j % 2 ? 0.68 : 1);
+        const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d + k * k * 12;
+        line(c, [x + (px - x) * 0.72, y + (py - y) * 0.72, px, py], color, 0.9);
+        circle(c, px, py, 1.35 * (1 - k * 0.5), color);
+      }
+    }
+    c.globalAlpha = alpha;
+  }
+
   /* ---------- Jordie and Dusty ----------
      Acorn folk: a big round face under an acorn cap, a leaf tunic with a belt, a long knitted scarf and boots.
      Drawn in world units with the feet at (x,y): about 30 tall standing and 18 ducking, the body 12 wide, facing right
@@ -1583,7 +1636,8 @@
     c.restore();
     oval(c, 0.4, -1.95 + cd, 7.1, 1.4, shade(capCol), 0.02);
     line(c, [-5.4, -2.35 + cd, 6, -2.35 + cd], 'rgba(255,230,190,.32)', 0.4);
-    if (o.hat) santaHat(c, 0.2, -6.2 + cd, 5, t, run ? 1.4 : air ? mix(-1, 1, fall) : 0);
+    if (o.hat === 'party') partyHat(c, 0.2, -6.2 + cd, 5, t, run ? 1.4 : air ? mix(-1, 1, fall) : 0, o.scarf || '#d0353f');
+    else if (o.hat) santaHat(c, 0.2, -6.2 + cd, 5, t, run ? 1.4 : air ? mix(-1, 1, fall) : 0);
     else {
       c.beginPath(); c.moveTo(0.2, -6.6 + cd); c.quadraticCurveTo(-0.2, -8.6 + cd, duck ? -2.8 : -1.7, (duck ? -8 : -9.3) + cd);
       c.strokeStyle = '#5a3416'; c.lineWidth = 1.25; c.lineCap = 'round'; c.stroke();
@@ -2068,5 +2122,5 @@
     });
   }
 
-  root.Art = { xmas: XMAS, birds: () => scene.birds, inked, tufts, foreground, paintScreen, live, folk, hawk, bat, spider, squirrel, cardinal, chipmunk, cloud, glow, halo, circle, oval, box, poly, line, rng };
+  root.Art = { xmas: XMAS, newyear: NEWYEAR, hat: XMAS ? true : NEWYEAR ? 'party' : false, fireworks, birds: () => scene.birds, inked, tufts, foreground, paintScreen, live, folk, hawk, bat, spider, squirrel, cardinal, chipmunk, cloud, glow, halo, circle, oval, box, poly, line, rng };
 })(this);

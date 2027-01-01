@@ -616,9 +616,9 @@
     const by = t < GRAB ? 46 + (GY - 72) * k * k - 24 * k : GY - 50 - fly * 20;
     const dx = t < GRAB ? HOME : bx, dy = t < GRAB ? GY : by + 49;   // slung low enough that the King never hides her face
     const run = Math.max(0, t - 8.4), jx = HOME - 52 + run * 55;
-    A.inked(ctx, scale, jx - 24, GY - 48, 48, 54, (c) => A.folk(c, jx, GY, Object.assign({ face: 1, t: time, pose: run ? 'run' : 'idle', hat: A.xmas, scared: t > GRAB && t < 7.4 }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.inked(ctx, scale, jx - 24, GY - 48, 48, 54, (c) => A.folk(c, jx, GY, Object.assign({ face: 1, t: time, pose: run ? 'run' : 'idle', hat: A.hat, scared: t > GRAB && t < 7.4 }, OUTFITS[prefs.outfit])), HERO_INK);
     A.inked(ctx, scale, dx - 24, dy - 50, 48, 54, (c) => A.folk(c, dx, dy, Object.assign({
-      face: -1, t: time, pose: t < GRAB ? 'idle' : 'air', vy: -50, hat: A.xmas, wave: t < 1.8, scared: t > GRAB
+      face: -1, t: time, pose: t < GRAB ? 'idle' : 'air', vy: -50, hat: A.hat, wave: t < 1.8, scared: t > GRAB
     }, DUSTY)));
     A.inked(ctx, scale, bx - 30, by - 42, 66, 56, (c) => A.squirrel(c, bx, by, time, 1.05, { flap: true }));
     const says = Story.says, lo = cam, hi = cam + V;
@@ -703,7 +703,7 @@
     const a = stop(from), b = stop(to), k = Math.max(0, Math.min(1, (mapT - 0.4) / 2)), going = k > 0 && k < 1;
     const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k + 12;
     A.halo(ctx, x, y - 15, 24, HERO_GLOW);
-    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (c) => A.folk(c, x, y, Object.assign({ face: 1, t: time, pose: going ? 'run' : 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (c) => A.folk(c, x, y, Object.assign({ face: 1, t: time, pose: going ? 'run' : 'idle', hat: A.hat }, OUTFITS[prefs.outfit])), HERO_INK);
     // the King watches from the corner, and gets crosser the closer Jordie comes
     const kx = V - 30, ky = 62 + Math.sin(time * 2) * 2 + (to === 4 ? Math.sin(time * 30) : 0);
     A.inked(ctx, scale, kx - 30, ky - 42, 66, 56, (c) => A.squirrel(c, kx, ky, time, 0.95, { flap: false }));
@@ -953,7 +953,7 @@
       const t = g.stateT;
       if (deadAt.why !== 'fall') {
         const y = deadAt.y - Math.sin(Math.min(1, t) * Math.PI) * 26 + Math.max(0, t - 1) * 30;
-        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, Object.assign({ face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+        A.inked(ctx, scale, deadAt.x - 34, y - 52, 68, 68, (k) => A.folk(k, deadAt.x, y, Object.assign({ face: h.face, t: time, pose: 'air', spin: -h.face * t * 9, dead: true, hat: A.hat }, OUTFITS[prefs.outfit])), HERO_INK);
       }
       for (let i = 0; i < 3; i++) {
         const a = time * 6 + i * 2.1;
@@ -976,7 +976,7 @@
     }
     // a soft light behind Jordie and an outline: easy to find on every screen
     A.halo(ctx, x, y - 15, 24, HERO_GLOW);
-    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave: wave && !kiss, kiss, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+    A.inked(ctx, scale, x - 24, y - 48, 48, 54, (k) => A.folk(k, x, y, Object.assign({ face: h.face, t: pose === 'run' ? h.walkT : time, pose, vy: pose === 'air' && g.state === 'rescue' ? -50 : at.vy, squash, wave: wave && !kiss, kiss, hat: A.hat }, OUTFITS[prefs.outfit])), HERO_INK);
   }
   const HERO_GLOW = 'rgba(255,246,214,.42)';
   const HERO_INK = { width: 0.75 };
@@ -1141,7 +1141,7 @@
       const t = g.stateT - 1.2;
       NEIGHBOURS.forEach(({ x: x0, tunic, tunicDark, cap, scarf, look }, i) => {
         const x = cam + Math.min(x0, -20 + t * 90 - i * 6), hop = x >= x0 ? Math.abs(Math.sin(t * 6 + i * 1.3)) * 7 : 0;
-        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < cam + x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= cam + x0, hat: A.xmas, tunic, tunicDark, cap, scarf, look }));
+        A.inked(ctx, scale, x - 22, GY - hop - 48, 44, 54, (k) => A.folk(k, x, GY - hop, { face: 1, t: time + i, pose: x < cam + x0 ? 'run' : hop > 2 ? 'air' : 'idle', vy: -50, wave: x >= cam + x0, hat: A.hat, tunic, tunicDark, cap, scarf, look }));
       });
       // chipmunks scamper in to cheer, and cardinals flutter round overhead
       [46, 112].forEach((x0, i) => {
@@ -1210,6 +1210,7 @@
     ctx.setTransform(s, 0, 0, s, ox + sx * s, sy * s);
 
     liveScenery(land.id, screen);
+    if (A.newyear && !LITE && (!g || mode === 'intro')) A.fireworks(ctx, cam, V, time, (name) => { if (S.running()) S.sfx(name); });   // never queue them up while sound is asleep
     A.tufts(ctx, land.id, C.solidsOf(screen), time, g ? g.hero.x : 70, g ? g.hero.y : GY);
     cardinals(dt);
     ambient(land.id, dt);
@@ -1228,7 +1229,7 @@
       const cpose = walking ? 'run' : hop > 1 ? 'air' : free ? 'idle' : time % 2 < 1 ? 'idle' : 'air';
       const dx = cx - 1.4 * kiss;   // that last little step in, so the faces meet
       A.inked(ctx, s, dx - 22, q.y - hop - 50, 44, 54, (k) => A.folk(k, dx, q.y - hop, {
-        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, kiss, hat: A.xmas, wave: !free && time % 4 < 1.6,
+        face: -1, t: walking ? ft : time + 1, pose: cpose, vy: -50, kiss, hat: A.hat, wave: !free && time % 4 < 1.6,
         tunic: '#c9a06a', tunicDark: '#9a7444', cap: '#7a5a3a', scarf: '#3fb0a0'
       }));
       // golden cage: it lifts away and fades when Dusty is free
@@ -1278,7 +1279,7 @@
     } else {                          // title backdrop: Jordie sets out, the King hovers, low enough to clear the logo
       A.oval(ctx, 70, GY + 1, 9, 2.4, 'rgba(0,0,0,.25)');
       A.halo(ctx, 70, GY - 15, 24, HERO_GLOW);
-      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+      A.inked(ctx, s, 46, GY - 50, 48, 54, (k) => A.folk(k, 70, GY, Object.assign({ face: 1, t: time, pose: 'idle', hat: A.hat }, OUTFITS[prefs.outfit])), HERO_INK);
       const mx = Math.min(252, V - 44) + Math.sin(time * 0.8) * 6, my = 118 + Math.sin(time * 1.6) * 4;
       A.inked(ctx, s, mx - 30, my - 42, 66, 56, (k) => A.squirrel(k, mx, my, time, 1.05, { flap: true }));
     }
@@ -1380,7 +1381,7 @@
         x = 80;
         A.inked(c, s, bx - 13, ground - 36, 26, 18, (d) => A.bat(d, bx, ground - 26, time), CRITTER_INK);
       }
-      A.inked(c, s, x - 24, y - 48, 48, 54, (d) => A.folk(d, x, y, Object.assign({ face: 1, t: time, pose, vy: k < 0.5 ? -50 : 50, hat: A.xmas }, OUTFITS[prefs.outfit])), HERO_INK);
+      A.inked(c, s, x - 24, y - 48, 48, 54, (d) => A.folk(d, x, y, Object.assign({ face: 1, t: time, pose, vy: k < 0.5 ? -50 : 50, hat: A.hat }, OUTFITS[prefs.outfit])), HERO_INK);
       // the button, lit while it is pressed, with one dot for each press
       const r = press ? 10 : 11.5, bx = 16, by = 17;
       if (press) A.circle(c, bx, by, 15, 'rgba(255,226,130,.85)');
@@ -1464,6 +1465,15 @@
   if (A.xmas) {
     document.body.classList.add('xmas');
     document.querySelectorAll('.card').forEach((c) => c.insertAdjacentHTML('afterbegin', '<i class="garland" aria-hidden="true"></i>'));
+  }
+
+  /* ---------- New Year: a greeting on the title and in the opening chat ---------- */
+  if (A.newyear) {
+    document.body.classList.add('newyear');
+    document.querySelector('.greet').textContent = 'Happy New Year!';
+    Story.opening[0] = 'New Year\u2019s night in Acorn Hollow\u2026';
+    Story.says.hello = 'Happy New Year, Jordie!';
+    Story.says.reply = 'Happy New Year, Dusty!';
   }
 
   /* ---------- loop ---------- */

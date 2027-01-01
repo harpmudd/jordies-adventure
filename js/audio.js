@@ -62,6 +62,13 @@
           'G5:2 G5:2 G5:3 G5  G5:2 F#5:2 F#5:2 F#5 F#5  F#5:2 E5:2 E5:2 F#5:2  E5:4 A5:4 ' +
           'F#5:2 F#5:2 F#5:4  F#5:2 F#5:2 F#5:4  F#5:2 A5:2 D5:3 E5  F#5:8 ' +
           'G5:2 G5:2 G5:3 G5  G5:2 F#5:2 F#5:2 F#5 F#5  A5:2 A5:2 G5:2 E5:2  D5:6 -:2' };
+  /* New Year title: "Auld Lang Syne", a traditional Scottish song in the public domain */
+  SONGS.auld = { bpm: 92, bar: 8, lead: 'bell', drums: false,
+    chords: 'D  D A D G  D A Bm D  D A D G  D A G D',
+    tune: '-:6 A4:2  D5:3 D5 D5:2 F#5:2  E5:3 D5 E5:2 F#5:2  D5:3 D5 F#5:2 A5:2  B5:6 B5:2 ' +
+          'A5:3 F#5 F#5:2 D5:2  E5:3 D5 E5:2 F#5:2  D5:3 B4 B4:2 A4:2  D5:6 B5:2 ' +
+          'A5:3 F#5 F#5:2 D5:2  E5:3 D5 E5:2 B5:2  A5:3 F#5 F#5:2 A5:2  B5:6 D6:2 ' +
+          'A5:3 F#5 F#5:2 D5:2  E5:3 D5 E5:2 F#5:2  D5:3 B4 B4:2 A4:2  D5:8' };
   /* a second half for each land, so the tunes wear well */
   const MORE = {
     village: ['C D Bm Em C G A D', 'E5:2 G5 C6:2 B5  A5:3 F#5:2 D5  D5:2 F#5 B5:2 A5  G5:4 -:2  E5:2 C5 E5:2 G5  B5:2 G5 D5:3  C#5:2 E5 A5:2 G5  F#5:2 E5 D5:2 -'],
@@ -75,6 +82,7 @@
   const XMAS = !!(root.Art && root.Art.xmas);   // the title tune is one of two carols
 
   const CAROLS = ['deck', 'jingle'];
+  const NEWYEAR = !!(root.Art && root.Art.newyear);
 
   function init() {
     if (ac) { if (!held && ac.state !== 'running') ac.resume(); return; }
@@ -154,6 +162,23 @@
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(dest);
+    s.start(t, Math.random() * 0.5);
+    s.stop(t + dur + 0.05);
+  }
+
+  /* a puff of filtered noise that swells and dies away, its colour sliding from one pitch to another */
+  function air(t, dur, vol, type, from, to, attack, q) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf;
+    s.loop = true;
+    f.type = type;
+    f.Q.value = q || 0.7;
+    f.frequency.setValueAtTime(from, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(sfxBus);
     s.start(t, Math.random() * 0.5);
     s.stop(t + dur + 0.05);
   }
@@ -279,6 +304,7 @@
 
   function play(name) {
     // a fresh pick each time the title music starts; it holds from the menu through the opening
+    if (NEWYEAR && name === 'title') name = 'auld';
     if (XMAS && name === 'title') name = CAROLS.includes(songName) ? songName : CAROLS[Math.random() * CAROLS.length | 0];
     if (songName === name) return;
     songName = name;
@@ -329,6 +355,32 @@
     cardinal: (t) => { for (let i = 0; i < 3; i++) tone(sfxBus, 'sine', 3300, t + i * 0.16, 0.12, 0.035, 0.01, 2100); },
     // a chipmunk's quick chitter
     chipmunk: (t) => { for (let i = 0; i < 7; i++) tone(sfxBus, 'sine', 2900 + (i % 2) * 400, t + i * 0.045, 0.03, 0.03, 0.003, 2500); },
+    // New Year fireworks, kept well in the background. No two alike: pitch, size, distance and kind all vary.
+    whistle: (t) => {
+      const kind = Math.random(), d = rnd(0.55, 0.85);
+      // a thump from the ground, then a hiss that climbs; now and then a whistling one
+      tone(sfxBus, 'sine', rnd(110, 150), t, 0.14, rnd(0.02, 0.04), 0.006, 55);
+      if (kind < 0.35) tone(sfxBus, 'sine', rnd(450, 800), t, d, rnd(0.012, 0.022), d * 0.4, rnd(1200, 2100));
+      if (kind > 0.2) air(t, d, rnd(0.012, 0.022), 'bandpass', rnd(500, 900), rnd(2200, 3800), d * 0.6, 2.5);
+    },
+    pop: (t) => {
+      const kind = Math.random() * 4 | 0, size = rnd(0.6, 1.15), at = t + rnd(0, 0.22);   // sound trails the flash
+      if (kind === 0) {          // a big deep boom that rolls away
+        tone(sfxBus, 'sine', rnd(95, 130), at, 0.55, 0.1 * size, 0.008, 40);
+        air(at, rnd(0.8, 1.2), 0.11 * size, 'lowpass', rnd(900, 1400), 90, 0.008);
+      } else if (kind === 1) {   // a sharp bang that breaks into crackles
+        air(at, 0.18, 0.06 * size, 'lowpass', rnd(3000, 4500), 700, 0.004);
+        tone(sfxBus, 'sine', rnd(150, 200), at, 0.2, 0.06 * size, 0.006, 70);
+        for (let i = 0, n = 14 + (Math.random() * 14 | 0); i < n; i++) air(at + 0.18 + rnd(0, 0.75), rnd(0.012, 0.03), rnd(0.008, 0.028) * size, 'bandpass', rnd(1600, 4200), 0, 0.002, 3);
+      } else if (kind === 2) {   // one far off, just a muffled thud and its echo
+        air(at, rnd(0.45, 0.7), 0.07 * size, 'lowpass', rnd(380, 550), 100, 0.02);
+        air(at + rnd(0.22, 0.34), 0.45, 0.028 * size, 'lowpass', 320, 90, 0.04);
+      } else {                   // a soft burst that fizzes into glitter
+        air(at, 0.35, 0.06 * size, 'lowpass', rnd(1500, 2200), 200, 0.006);
+        air(at + 0.12, rnd(0.7, 1), 0.012 * size, 'highpass', rnd(3200, 4200), 5200, 0.2);
+        for (let i = 0; i < 6; i++) tone(sfxBus, 'sine', rnd(2000, 3600), at + 0.15 + rnd(0, 0.6), rnd(0.08, 0.2), 0.007 * size, 0.008);
+      }
+    },
     blip: (t) => tone(sfxBus, 'triangle', 660, t, 0.08, 0.13, 0.004, 990)
   };
   function sfx(name) { if (ac && SFX[name]) SFX[name](ac.currentTime + 0.005); }
